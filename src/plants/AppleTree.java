@@ -1,6 +1,7 @@
 package plants;
 
 import base.Fruit;
+import base.GardenLog;
 import base.Plant;
 import base.Shapes;
 
@@ -92,6 +93,6 @@ public class AppleTree extends Plant {
     @Override
     public void convertToTree() {
         isTree = true;
-        logger.info(getName() + " matured into a tree on day " + (plantedDay + currAge));
+        GardenLog.event(GardenLog.GROWTH, getName(), "matured into a tree, now bears fruit");
     }
 }

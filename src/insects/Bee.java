@@ -1,6 +1,7 @@
 package insects;
 
 import base.Fruit;
+import base.GardenLog;
 import base.Insect;
 import javafx.scene.Group;
 import javafx.scene.shape.Circle;
@@ -35,7 +36,7 @@ public class Bee extends Insect {
             f.getChildren().add(this);
             setLayoutX(0);
             setLayoutY(-9);
-            logger.info(getName() + " pollinated " + plant.getName() + " on day " + currentDay);
+            GardenLog.event(GardenLog.PEST, getName(), "pollinated " + plant.getName() + ", settled on a ripe " + f.getName());
             return;
         }
     }

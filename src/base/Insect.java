@@ -93,16 +93,20 @@ public abstract class Insect extends GardenSimBase {
     public void spray(float strength) {
         if (!alive) return;
         if (strength > pesticideResistance) {
+            GardenLog.event(GardenLog.PEST, getName(),
+                    String.format("killed by spray %.2f, resistance %.2f", strength, pesticideResistance));
             die();
         } else {
-            logger.info(getName() + " survived a spray of strength " + strength);
+            GardenLog.event(GardenLog.PEST, getName(),
+                    String.format("survived spray %.2f, resistance %.2f", strength, pesticideResistance));
         }
     }
 
     public void die() {
         alive = false;
         setOpacity(0);
-        logger.info(getName() + " has died.");
+        GardenLog.event(GardenLog.DEATH, getName(),
+            String.format("died at age %.0f of %d days", currAge, maxAge));
     }
 
     public boolean isAlive() { return alive; }

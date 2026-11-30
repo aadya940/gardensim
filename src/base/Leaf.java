@@ -54,7 +54,7 @@ public class Leaf extends GardenSimBase {
 
     public void fall() {
         fallen = true;
-        logger.info(getName() + " fell.");
+        GardenLog.event(GardenLog.GROWTH, getName(), "fell");
         refresh();
     }
 

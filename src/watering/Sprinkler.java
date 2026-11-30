@@ -1,5 +1,6 @@
 package watering;
 
+import base.GardenLog;
 import base.GardenSimBase;
 import base.Plant;
 
@@ -21,12 +22,12 @@ public class Sprinkler extends GardenSimBase {
 
     public void turnOn() {
         on = true;
-        logger.info(getName() + " turned on.");
+        GardenLog.event(GardenLog.WATER, getName(), "switched on");
     }
 
     public void turnOff() {
         on = false;
-        logger.info(getName() + " turned off.");
+        GardenLog.event(GardenLog.WATER, getName(), "left off");
     }
 
     public void resetCount() {

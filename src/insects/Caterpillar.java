@@ -1,5 +1,6 @@
 package insects;
 
+import base.GardenLog;
 import base.Insect;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Line;
@@ -27,8 +28,8 @@ public class Caterpillar extends Insect {
         if (!alive) return;
         int before = plant.getLeafCount();
         plant.loseLeaves((int) eatRate);
-        logger.info(getName() + " ate " + (before - plant.getLeafCount())
-                + " leaves off " + plant.getName() + " on day " + currentDay);
+        GardenLog.event(GardenLog.PEST, getName(), "ate " + (before - plant.getLeafCount())
+                + " leaves off " + plant.getName() + ", " + plant.getLeafCount() + " left");
     }
 
     @Override

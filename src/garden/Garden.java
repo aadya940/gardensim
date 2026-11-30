@@ -42,6 +42,12 @@ public class Garden extends GardenSimBase {
         p.setDepthScale((float) (0.38 + 0.72 * z));
     }
 
+    public void startLog() {
+        GardenLog.clock(0, "Day");
+        GardenLog.event(GardenLog.GARDEN, "Garden",
+                "simulation started, seed " + rnd.getSeed());
+    }
+
     public void plant(Plant p, double x) {
         p.render();
         p.setLayoutX(x);
@@ -69,8 +75,16 @@ public class Garden extends GardenSimBase {
 
     @Override
     public void update(float currentDay) {
+        GardenLog.clock(currentDay, clock.getPhase());
+
         // order matters: water before the plants check their tolerance.
+        Weather was = weather;
         weather = rnd.nextWeather(weather, climate, weatherChange);
+        if (was != weather) {
+            GardenLog.event(GardenLog.WEATHER, weather.getName(),
+                    String.format("%.0fC, rainfall %.0f, sun %.2f",
+                            weather.getTemperature(), weather.getRainfall(), weather.getSunlight()));
+        }
 
         for (Sprinkler s : watering.getSprinklers()) {
             if (s.isOn()) {

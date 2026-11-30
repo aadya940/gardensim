@@ -181,7 +181,6 @@ public abstract class Plant extends GardenSimBase {
     public void water(float currentDay) {
         // Actual Growth Happens here.
         lastWateredDay = currentDay;
-        logger.info(getName() + " was watered on day " + currentDay);
     }
 
     public abstract void grow();
@@ -192,7 +191,7 @@ public abstract class Plant extends GardenSimBase {
 
     public void harvest() {
         // the plants where hasFruit is true.
-        logger.info(getName() + " was harvested.");
+        GardenLog.event(GardenLog.TENDING, getName(), "harvested, " + fruits.size() + " fruit on the plant");
         int keep = (int) (fruits.size() * reduceLeavesOnPrune);
         while (fruits.size() > keep) {
             Fruit f = fruits.removeLast();
@@ -207,7 +206,7 @@ public abstract class Plant extends GardenSimBase {
         // Cut short trunk if tree etc.
         // Cut flowers etc.
         // Need to implement in such a way that it reflects in the UI.
-        logger.info(getName() + " was pruned.");
+        GardenLog.event(GardenLog.TENDING, getName(), "pruned, leaves " + leafCount + " -> " + (int)(leafCount * reduceLeavesOnPrune));
         leafCount = (int)(leafCount * reduceLeavesOnPrune);
     }
 
@@ -216,7 +215,9 @@ public abstract class Plant extends GardenSimBase {
         // Same for all classes.
         alive = false;
         setOpacity(0);
-        logger.info(getName() + " has died.");
+        GardenLog.event(GardenLog.DEATH, getName(),
+            String.format("died at age %.0f of %d days, %d leaves, %d fruit",
+                          currAge, maxAge, leafCount, fruits.size()));
     }
 
 }

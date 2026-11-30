@@ -115,6 +115,7 @@ public class GardenApp extends Application {
             sprinklerHeads.add(h);
         }
         for (int i=0;i<26;i++) garden.release(newBug(i, 0));
+        garden.startLog();
 
         root.getChildren().addAll(sky, sunG, moonG);
         root.getChildren().addAll(clouds);
@@ -141,10 +142,18 @@ public class GardenApp extends Application {
 
             // replace the dead
             for (Plant p : new ArrayList<>(garden.getPlants()))
-                if (p.getOpacity() == 0) garden.replace(p, new Grass(day));
+                if (p.getOpacity() == 0) {
+                    Plant sprout = new Grass(day);
+                    GardenLog.event(GardenLog.GARDEN, sprout.getName(), "seeded where a " + p.getName() + " died");
+                    garden.replace(p, sprout);
+                }
             for (int i = 0; i < garden.getInsects().size(); i++) {
                 Insect b = garden.getInsects().get(i);
-                if (!b.isAlive()) garden.replace(b, newBug(i, day));
+                if (!b.isAlive()) {
+                    Insect born = newBug(i, day);
+                    GardenLog.event(GardenLog.GARDEN, born.getName(), "hatched to replace a dead " + b.getName());
+                    garden.replace(b, born);
+                }
             }
 
             // sky
@@ -193,6 +202,10 @@ public class GardenApp extends Application {
         tl.setCycleCount(Animation.INDEFINITE); tl.play();
 
         Scene sc = new Scene(root, W, H, Color.web("#9FD3F0"));
+        st.setOnCloseRequest(e -> {
+            GardenLog.event(GardenLog.GARDEN, "Garden", "simulation stopped");
+            GardenLog.flush();
+        });
         st.setTitle("gardensim"); st.setScene(sc); st.setResizable(false); st.show();
     }
     public static void main(String[] a){ launch(a); }

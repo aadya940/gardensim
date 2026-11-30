@@ -1,5 +1,6 @@
 package plants;
 
+import base.GardenLog;
 import base.Plant;
 import javafx.scene.shape.Path;
 import base.Shapes;
@@ -42,7 +43,7 @@ public class CherryBlossom extends Plant {
     @Override
     public void convertToTree() {
         isTree = true;
-        logger.info(getName() + " matured into a tree on day " + (plantedDay + currAge));
+        GardenLog.event(GardenLog.GROWTH, getName(), "matured into a tree");
     }
 
     @Override

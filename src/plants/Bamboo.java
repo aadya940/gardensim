@@ -1,5 +1,6 @@
 package plants;
 
+import base.GardenLog;
 import base.Plant;
 import base.Shapes;
 
@@ -41,7 +42,7 @@ public class Bamboo extends Plant {
     @Override
     public void convertToTree() {
         isTree = true;
-        logger.info(getName() + " went woody on day " + (plantedDay + currAge));
+        GardenLog.event(GardenLog.GROWTH, getName(), "went woody");
     }
 
     @Override

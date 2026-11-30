@@ -1,6 +1,7 @@
 package insects;
 
 import base.Fruit;
+import base.GardenLog;
 import base.Insect;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Line;
@@ -32,6 +33,7 @@ public class Beetle extends Insect {
             if (f.isEaten() || !f.isRipe()) continue;
             if (!f.getName().equals(favouriteFruit)) continue;
 
+            GardenLog.event(GardenLog.PEST, getName(), "ate a ripe " + f.getName() + " from " + plant.getName());
             f.eat();
             if (!f.getChildren().contains(this)) f.getChildren().add(this);
             setLayoutX(0);

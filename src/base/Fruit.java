@@ -26,7 +26,7 @@ public class Fruit extends GardenSimBase {
         if (eaten) return;
         if (!ripe && currentDay - grownDay >= ripenAfter) {
             ripe = true;
-            logger.info(getName() + " ripened on day " + currentDay);
+            GardenLog.event(GardenLog.FRUIT, getName(), "ripened after " + (int) ripenAfter + " days");
         }
     }
 
@@ -65,7 +65,7 @@ public class Fruit extends GardenSimBase {
 
     public void eat() {
         eaten = true;
-        logger.info(getName() + " was eaten.");
+        GardenLog.event(GardenLog.FRUIT, getName(), "eaten");
     }
 
     public String getName() { return name; }

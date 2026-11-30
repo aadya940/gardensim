@@ -88,6 +88,17 @@ Every entity is a `Group` (`GardenSimBase`). Geometry comes from `Shapes`
 - Nesting is load-bearing: a `Fruit` is a child of its plant, and a feeding
   insect parents *itself* to the fruit, so it rides along for free.
 
+## Logging
+
+Every occurrence goes through `GardenLog` and lands in `garden-log.txt` in
+the working directory. `LOG.md` explains the columns, the categories and how
+to grep it. Entities call:
+
+    GardenLog.event(GardenLog.PEST, getName(), "ate a ripe Apple from Apple Tree");
+
+`Garden.update()` sets the log clock each day, so events carry the simulated
+day and the day/night phase without threading it through every call.
+
 ## Still to do
 
 - sensors
