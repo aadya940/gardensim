@@ -1,0 +1,200 @@
+package base;
+
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.StrokeLineJoin;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public abstract class Plant extends GardenSimBase {
+
+    protected final List<Fruit> fruits = new ArrayList<>();
+    protected final List<Leaf> leaves = new ArrayList<>();
+    private final javafx.scene.Group foliage = new javafx.scene.Group();
+    private int leavesDrawn = -1;
+
+    // where leaves and fruit hang. zero radius = species draws no foliage.
+    protected float canopyY = 0;
+    protected float canopyRadius = 0;
+    protected String[] leafTones = {"#6B8E3D", "#7CB342", "#5A7A30"};
+    protected float leafSize = 0.42f;
+    protected int maxVisibleLeaves = 44;
+    protected int maxVisibleFruit = 14;
+    protected int leavesPerNode = 22;
+
+    protected boolean hasFruit;
+    protected String color;
+    protected int maxAge; // for lifecycle management.
+    protected float growthRate; // some plants grow little, some a lot.
+    protected float currAge = 0; // usually starts from zero (seed)
+    protected boolean becomesTree;
+    protected int plantToTreeTransition; // Age at which the plant becomes an adult.
+    protected float reduceLeavesOnPrune = 0.4f; // remove 40% leaves on Harvest and flowers.
+    protected float plantedDay;
+    protected float lastWateredDay;
+    protected float waterTolerance; // Days without water
+    protected boolean alive=true;
+    protected int fruitCount;
+    protected int leafCount;
+    protected float leafFruitGrowthGradient; // will be implemented in subclasses grow()
+
+    public Plant(float plantedDay) {
+        // constructor.
+        this.plantedDay = plantedDay;
+        this.lastWateredDay = plantedDay;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    @Override
+    public void update(float currentDay) {
+        // This is a general update mechanism.
+        // This happens every day.
+        if (!alive) return;
+
+        currAge = currentDay - plantedDay;
+
+        if (currentDay - lastWateredDay > waterTolerance) {
+            die();
+            return;
+        }
+
+        if (currAge >= maxAge) {
+            die();
+            return;
+        }
+
+        grow();
+
+        for (Fruit f : fruits) {
+            f.update(currentDay);
+        }
+
+        refresh();
+    }
+
+    protected float maturity() {
+        int span = becomesTree ? plantToTreeTransition : maxAge;
+        if (span <= 0) return 1f;
+        return Math.min(1f, currAge / (float) span);
+    }
+
+    public void refresh() {
+        float s = 0.10f + 0.90f * maturity();
+        setScaleX(s);
+        setScaleY(s);
+
+        refreshLeaves();
+        refreshFruit();
+    }
+
+    protected void refreshLeaves() {
+        if (canopyRadius <= 0) return;
+        if (!getChildren().contains(foliage)) getChildren().add(foliage);
+
+        int want = Math.clamp(leafCount / leavesPerNode, 0, maxVisibleLeaves);
+        if (want == leavesDrawn) return;
+        leavesDrawn = want;
+
+        while (leaves.size() > want) {
+            foliage.getChildren().remove(leaves.removeLast());
+        }
+        while (leaves.size() < want) {
+            int i = leaves.size();
+            double a = i * 2.39996;
+            Leaf l = new Leaf(leafTones[i % leafTones.length], leafSize,
+                              (float) (Math.toDegrees(a) % 360), plantedDay + currAge);
+            l.render();
+            double rad = canopyRadius * Math.sqrt((i + 3) / (want + 3.0));
+            l.setLayoutX(Math.cos(a) * rad);
+            l.setLayoutY(canopyY + Math.sin(a) * rad * 0.8);
+            leaves.add(l);
+            foliage.getChildren().add(l);
+        }
+    }
+
+    protected void refreshFruit() {
+        int want = Math.min(maxVisibleFruit, (int) Math.sqrt(fruits.size() * 2.0));
+        for (int i = 0; i < fruits.size(); i++) {
+            Fruit f = fruits.get(i);
+            boolean show = i < want;
+            if (show && f.getChildren().isEmpty()) {
+                f.render();
+                placeFruit(f, i);
+            }
+            f.setVisible(show);
+            if (show) f.refresh();
+        }
+    }
+
+    protected void placeFruit(Fruit f, int index) {
+        double a = index * 2.39996;
+        double rad = canopyRadius * 0.78 * Math.sqrt((index + 1) / (double) maxVisibleFruit);
+        f.setLayoutX(Math.cos(a) * rad);
+        f.setLayoutY(canopyY + Math.sin(a) * rad * 0.85);
+    }
+
+
+    protected void addFruit(Fruit f) {
+        fruits.add(f);
+        getChildren().add(f);
+        fruitCount = fruits.size();
+    }
+
+    public List<Fruit> getFruits() {
+        return fruits;
+    }
+
+    public int getLeafCount() {
+        return leafCount;
+    }
+
+    public void loseLeaves(int n) {
+        leafCount = Math.max(0, leafCount - n);
+    }
+
+    public void water(float currentDay) {
+        // Actual Growth Happens here.
+        lastWateredDay = currentDay;
+        logger.info(getName() + " was watered on day " + currentDay);
+    }
+
+    public abstract void grow();
+        // Plant specific Growth.
+        // If exceeds max age, die.
+
+    public abstract void convertToTree();
+
+    public void harvest() {
+        // the plants where hasFruit is true.
+        logger.info(getName() + " was harvested.");
+        int keep = (int) (fruits.size() * reduceLeavesOnPrune);
+        while (fruits.size() > keep) {
+            Fruit f = fruits.removeLast();
+            getChildren().remove(f);
+        }
+        fruitCount = fruits.size();
+    }
+
+    public void prune() {
+        // Common plan maintainence
+        // Cut short leaf etc.
+        // Cut short trunk if tree etc.
+        // Cut flowers etc.
+        // Need to implement in such a way that it reflects in the UI.
+        logger.info(getName() + " was pruned.");
+        leafCount = (int)(leafCount * reduceLeavesOnPrune);
+    }
+
+    public void die() {
+        // Make invisible, use opacity.
+        // Same for all classes.
+        alive = false;
+        setOpacity(0);
+        logger.info(getName() + " has died.");
+    }
+
+}

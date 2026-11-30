@@ -1,0 +1,51 @@
+package plants;
+
+import base.Plant;
+import base.Shapes;
+
+public class Bamboo extends Plant {
+    private float pendingLeaves;
+    private boolean isTree;
+
+    public Bamboo(float plantedDay) {
+        super(plantedDay);
+        name = "Bamboo";
+        color = "#9CCC65";
+        hasFruit = false;
+        maxAge = 7300;
+        growthRate = 4.0f;
+        waterTolerance = 5;
+        becomesTree = true;
+        plantToTreeTransition = 120;
+        leafFruitGrowthGradient = 0;
+        reduceLeavesOnPrune = 0.3f;
+        canopyY = -96;
+        canopyRadius = 18;
+        leafTones = new String[]{"#8BC34A", "#9CCC65", "#7CB342"};
+        leafSize = 0.5f;
+        leavesPerNode = 400;
+        maxVisibleLeaves = 10;
+    }
+
+    @Override
+    public void grow() {
+        if (becomesTree && !isTree && currAge >= plantToTreeTransition) {
+            convertToTree();
+        }
+        pendingLeaves += growthRate;
+        int whole = (int) pendingLeaves;
+        leafCount += whole;
+        pendingLeaves -= whole;
+    }
+
+    @Override
+    public void convertToTree() {
+        isTree = true;
+        logger.info(getName() + " went woody on day " + (plantedDay + currAge));
+    }
+
+    @Override
+    public void render() {
+        getChildren().add(shape(Shapes.BAMBOO, "#9CCC65", "#689F38"));
+    }
+}

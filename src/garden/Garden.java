@@ -1,0 +1,128 @@
+package garden;
+
+import base.*;
+import watering.Sprinkler;
+import watering.WateringSystem;
+import weather.Cloudy;
+import weather.Rainy;
+import weather.Sunny;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Garden extends GardenSimBase {
+
+    private final GardenClock clock = new GardenClock();
+    private final Randomizer rnd;
+    private final WateringSystem watering = new WateringSystem();
+
+    private final List<Plant> plants = new ArrayList<>();
+    private final List<Insect> insects = new ArrayList<>();
+    private final List<Weather> climate = List.of(new Sunny(), new Rainy(), new Cloudy());
+
+    private Weather weather = new Sunny();
+    private float weatherChange = 0.07f;
+    private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
+    private float sprinklerFixed = 0.3f;     // chance someone notices
+
+    public Garden(long seed) {
+        this.name = "Garden";
+        this.rnd = new Randomizer(seed);
+    }
+
+    public void plant(Plant p, double x) {
+        p.render();
+        p.setLayoutX(x);
+        p.setLayoutY(0);
+        plants.add(p);
+        getChildren().add(p);
+    }
+
+    public void release(Insect i) {
+        insects.add(i);
+        getChildren().add(i);
+    }
+
+    public void install(Sprinkler s, double x) {
+        s.setLayoutX(x);
+        watering.add(s);
+        getChildren().add(s);
+    }
+
+    public void tick() {
+        clock.tick();
+        update(clock.getDay());
+    }
+
+    @Override
+    public void update(float currentDay) {
+        // order matters: water before the plants check their tolerance.
+        weather = rnd.nextWeather(weather, climate, weatherChange);
+
+        for (Sprinkler s : watering.getSprinklers()) {
+            if (s.isOn()) {
+                if (rnd.chance(sprinklerFails)) s.turnOff();
+            } else if (rnd.chance(sprinklerFixed)) {
+                s.turnOn();
+            }
+        }
+
+        if (weather.needsWatering()) {
+            watering.run(plants, currentDay);
+        }
+
+        for (Plant p : plants) {
+            weather.apply(p, currentDay);
+            p.update(currentDay);
+        }
+
+        rnd.assignInsects(insects, plants, currentDay);
+
+        for (Insect i : insects) {
+            i.update(currentDay);
+        }
+    }
+
+    public Plant targetFor(Insect i) {
+        return rnd.pickTargetFor(i, plants);
+    }
+
+    public void replace(Plant dead, Plant sprout) {
+        int i = plants.indexOf(dead);
+        if (i < 0) return;
+        sprout.render();
+        sprout.setLayoutX(dead.getLayoutX());
+        sprout.setLayoutY(dead.getLayoutY());
+        plants.set(i, sprout);
+        getChildren().remove(dead);
+        getChildren().add(sprout);
+    }
+
+    public void replace(Insect dead, Insect born) {
+        int i = insects.indexOf(dead);
+        if (i < 0) return;
+        insects.set(i, born);
+        getChildren().remove(dead);
+        getChildren().add(born);
+    }
+
+    public GardenClock getClock() { return clock; }
+
+    public Randomizer getRandomizer() { return rnd; }
+
+    public WateringSystem getWatering() { return watering; }
+
+    public Weather getWeather() { return weather; }
+
+    public void setWeatherChange(float chance) { this.weatherChange = chance; }
+
+    public void setSprinklerFails(float chance) { this.sprinklerFails = chance; }
+
+    public void setSprinklerFixed(float chance) { this.sprinklerFixed = chance; }
+
+    public List<Plant> getPlants() { return plants; }
+
+    public List<Insect> getInsects() { return insects; }
+
+    public float getDay() { return clock.getDay(); }
+}
