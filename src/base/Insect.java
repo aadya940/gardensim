@@ -37,6 +37,7 @@ public abstract class Insect extends GardenSimBase {
     protected float baseScale = 1f;
     protected float speed = 1.5f;
     protected double vx = 1, vy = 0;
+    private float lastMoved = -1;
 
     public void setRandomizer(Randomizer r) { this.rnd = r; }
 
@@ -57,8 +58,14 @@ public abstract class Insect extends GardenSimBase {
         double tx = tgt.getLayoutX();
         double ty = fly ? lane - 110 * tgt.getScaleY() : lane - 5;
         double dx = tx - getLayoutX(), dy = ty - getLayoutY();
+        // move by elapsed days, not per call: at a fast clock a caterpillar
+        // only gets a handful of calls in its 20 day life and would never
+        // arrive anywhere.
+        float dt = lastMoved < 0 ? 1 : Math.clamp(currentDay - lastMoved, 0.2f, 6f);
+        lastMoved = currentDay;
+
         double dist = Math.hypot(dx, dy);
-        double spd = speed * (0.45 + 0.55 * depth);
+        double spd = speed * (0.45 + 0.55 * depth) * dt;
 
         if (dist <= spd * 2) {
             feed(tgt, currentDay);

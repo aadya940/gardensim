@@ -90,7 +90,7 @@ public class Bee extends Insect {
         // a bee lobs itself: each hop is an arc aimed at the target, then
         // it relaunches. flight time and loft vary per hop.
         if (!hopping) {
-            double flight = Math.clamp(dist / (spd * 0.9), 11, 34) * rand(0.8f, 1.25f);
+            double flight = Math.clamp(dist / (spd * 0.9), 6, 34) * rand(0.8f, 1.25f);
             vx = dx / flight;
             vy = dy / flight - 0.5 * GRAVITY * flight - rand(0.2f, 1.3f);
             hopping = true;
