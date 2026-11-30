@@ -85,8 +85,8 @@ Every entity is a `Group` (`GardenSimBase`). Geometry comes from `Shapes`
   rebuilds leaves/fruit only when their counts change.
 - Species supply data (`canopyY`, `canopyRadius`, `leafTones`, `leavesPerNode`);
   `Plant` does the work.
-- Nesting is load-bearing: a `Fruit` is a child of its plant, and a feeding
-  insect parents *itself* to the fruit, so it rides along for free.
+- Nesting matters: a `Fruit` is a child of its plant, and a feeding insect
+  makes itself a child of the fruit, so it moves with the fruit.
 
 ## Logging
 

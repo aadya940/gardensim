@@ -120,8 +120,8 @@ public abstract class Plant extends GardenSimBase {
             foliage.getChildren().add(l);
         }
 
-        // every leaf is placed against the current count, otherwise each new
-        // one lands at the same edge and they stack.
+        // place every leaf against the current count, or each new one gets
+        // put at the same edge and they stack on top of each other.
         for (int i = 0; i < leaves.size(); i++) {
             placeLeaf(leaves.get(i), i, leaves.size());
         }
