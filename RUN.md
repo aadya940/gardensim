@@ -4,7 +4,7 @@ JDK 25, JavaFX 25.0.5.1 (already in `~/.m2`).
 
 ## From IntelliJ
 
-Run `GardenApp`. If it says *"JavaFX runtime components are missing"*, that is the
+Run `Main`, or `GardenApp` directly. `Main` just starts `GardenApp`. If it says *"JavaFX runtime components are missing"*, that is the
 classpath-vs-module-path problem: either add the VM options below, or run a tiny
 launcher class that does **not** extend `Application` and just calls
 `GardenApp.main(args)`.
@@ -36,8 +36,10 @@ Run:
 
     java --module-path /tmp/fxmods --add-modules javafx.controls -cp out GardenApp
 
-`Preview` is the other entry point: it draws a single object, scaled up, for
-eyeballing geometry. Swap the `subject` line.
+`Preview` is the other entry point. It draws a single object, scaled up, so
+you can check its shape. Change the `subject` line to view something else.
+
+Documents: `DESIGN.md` for the class plan, `LOG.md` for the log format.
 
 ## Layout
 
@@ -103,7 +105,6 @@ day and the day/night phase without threading it through every call.
 
 - sensors
 - insecticide spraying
-- `Main.java` is still an empty stub; `GardenApp` is the real entry point
 
 ### Grading API (not started)
 
