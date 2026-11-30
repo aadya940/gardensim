@@ -11,7 +11,6 @@ public class GardenApp extends Application {
 
     static final double GROUND = 500, W = 1140, H = 620, HORIZON = 330;
     int frame = 0;
-    final Map<Insect, javafx.scene.shape.Circle[]> trails = new HashMap<>();
 
     static Path sp(float[][] pts, String fill, String stroke, double w) {
         Path p = new Compositor(Shapes.toPoints(pts)).getPath();
@@ -115,8 +114,6 @@ public class GardenApp extends Application {
             sprinklerJets.add(jets);
             sprinklerHeads.add(h);
         }
-        Group trailLayer = new Group();
-        garden.getChildren().add(trailLayer);
         for (int i=0;i<26;i++) garden.release(newBug(i, 0));
 
         root.getChildren().addAll(sky, sunG, moonG);
@@ -137,7 +134,7 @@ public class GardenApp extends Application {
 
         Timeline tl = new Timeline(new KeyFrame(Duration.millis(55), e -> {
             frame++;
-            garden.tick();                                  // <-- the whole model, one call
+            garden.tick();                                  // the whole model, one call
             float day = garden.getDay();
             GardenClock clk = garden.getClock();
             boolean isDay = clk.isDay();
@@ -147,11 +144,7 @@ public class GardenApp extends Application {
                 if (p.getOpacity() == 0) garden.replace(p, new Grass(day));
             for (int i = 0; i < garden.getInsects().size(); i++) {
                 Insect b = garden.getInsects().get(i);
-                if (!b.isAlive()) {
-                    javafx.scene.shape.Circle[] old = trails.remove(b);
-                    if (old != null) trailLayer.getChildren().removeAll(old);
-                    garden.replace(b, newBug(i, day));
-                }
+                if (!b.isAlive()) garden.replace(b, newBug(i, day));
             }
 
             // sky
@@ -180,34 +173,9 @@ public class GardenApp extends Application {
                 if (c.getLayoutX() > W+70) c.setLayoutX(-70);
                 c.setOpacity(c.getOpacity() + (ct-c.getOpacity())*0.04); }
 
-            // insects,  Garden moves them now; this is just the trail
             for (Insect b : garden.getInsects()) {
                 if (b.getParent() instanceof Fruit) { b.setVisible(true); continue; }
-                if (!b.canFly()) continue;
-                b.setVisible(isDay);
-
-                javafx.scene.shape.Circle[] tr = trails.get(b);
-                if (tr == null) {
-                    tr = new javafx.scene.shape.Circle[9];
-                    for (int t2 = 0; t2 < tr.length; t2++) {
-                        javafx.scene.shape.Circle c = new javafx.scene.shape.Circle(1.9);
-                        c.setFill(Color.web("#FFF59D"));
-                        c.setOpacity(0.30 * (1 - t2 / (double) tr.length));
-                        tr[t2] = c;
-                        trailLayer.getChildren().add(c);
-                    }
-                    trails.put(b, tr);
-                }
-                for (int t2 = tr.length - 1; t2 > 0; t2--) {
-                    tr[t2].setLayoutX(tr[t2 - 1].getLayoutX());
-                    tr[t2].setLayoutY(tr[t2 - 1].getLayoutY());
-                }
-                tr[0].setLayoutX(b.getLayoutX());
-                tr[0].setLayoutY(b.getLayoutY());
-                for (int t2 = 0; t2 < tr.length; t2++) {
-                    tr[t2].setVisible(isDay);
-                    tr[t2].setRadius(1.9 * b.getDepth() * (1 - t2 / (double) tr.length));
-                }
+                if (b.canFly()) b.setVisible(isDay);
             }
 
             AppleTree at = null;

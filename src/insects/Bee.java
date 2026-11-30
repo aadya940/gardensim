@@ -2,6 +2,8 @@ package insects;
 
 import base.Fruit;
 import base.Insect;
+import javafx.scene.Group;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Path;
 import base.Shapes;
 import base.Plant;
@@ -41,6 +43,45 @@ public class Bee extends Insect {
     private boolean hopping;
     private static final double GRAVITY = 0.115;
 
+    // the trail sits in the bee's parent, not inside the bee: it has to stay
+    // where the bee has been, not travel with it.
+    private final Circle[] trail = new Circle[9];
+    private boolean trailReady;
+
+    private void layTrail() {
+        if (!(getParent() instanceof Group world)) return;
+        if (!trailReady) {
+            int at = world.getChildren().indexOf(this);
+            for (int i = 0; i < trail.length; i++) {
+                Circle c = new Circle(1.9);
+                c.setFill(Color.web("#FFF59D"));
+                c.setOpacity(0.30 * (1 - i / (double) trail.length));
+                trail[i] = c;
+            }
+            world.getChildren().addAll(Math.max(0, at), java.util.Arrays.asList(trail));
+            trailReady = true;
+        }
+        for (int i = trail.length - 1; i > 0; i--) {
+            trail[i].setLayoutX(trail[i - 1].getLayoutX());
+            trail[i].setLayoutY(trail[i - 1].getLayoutY());
+        }
+        trail[0].setLayoutX(getLayoutX());
+        trail[0].setLayoutY(getLayoutY());
+        for (int i = 0; i < trail.length; i++) {
+            trail[i].setRadius(1.9 * depth * (1 - i / (double) trail.length));
+            trail[i].setVisible(isVisible());
+        }
+    }
+
+    @Override
+    public void die() {
+        super.die();
+        if (trailReady && getParent() instanceof Group world) {
+            world.getChildren().removeAll(trail);
+        }
+        trailReady = false;
+    }
+
     @Override
     protected void step(double dx, double dy, double dist, double spd, double ty) {
         // a bee lobs itself: each hop is an arc aimed at the target, then
@@ -56,6 +97,7 @@ public class Bee extends Insect {
         setLayoutY(getLayoutY() + vy);
         setRotate(Math.toDegrees(Math.atan2(vy, Math.max(0.4, Math.abs(vx)))) * 0.55);
         if (vy > 0 && getLayoutY() >= ty) hopping = false;
+        layTrail();
     }
 
     @Override
