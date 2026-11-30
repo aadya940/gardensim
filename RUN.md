@@ -104,3 +104,48 @@ day and the day/night phase without threading it through every call.
 - sensors
 - insecticide spraying
 - `Main.java` is still an empty stub; `GardenApp` is the real entry point
+
+### Grading API (not started)
+
+The course gives a harness that drives the garden with no GUI. It needs a
+standalone `GardenSimulationAPI` with exactly these methods:
+
+    void initializeGarden()          // seed from a config file, >=10 plants
+                                     // alive, every variety present
+    Map<String,Object> getPlants()   // "plants" List<String>,
+                                     // "waterRequirement" List<Integer>,
+                                     // "parasites" List<List<String>>
+                                     // dead plants excluded
+    void rain(int)                   // range comes from waterRequirement;
+                                     // resets after one simulated day
+    void temperature(int)            // 40 to 120 F, resets after the day
+    void parasite(String)            // infest plants vulnerable to it
+    void getState()                  // log alive/dead and the day
+
+Rules that bite:
+
+- No absolute paths, anywhere. Log and config are relative.
+- The log file must be `log.txt`. Suggested line shape is
+  `DAY, EVENT, EVENT_VALUE, PLANTS_ALIVE`.
+- Health must NOT reset at the end of a day. It carries over.
+- Pest control may stop damage but must not heal a plant back to full.
+  Plants may recover over time if that is realistic.
+- One real hour = one simulated day. The script calls rain, temperature or
+  parasite each hour and calls getState after 24.
+
+Config file shape:
+
+    { "plants": [ { "name": "Rose", "amount": 5 },
+                  { "name": "Tomato", "amount": 5 } ] }
+
+What the model is missing for this:
+
+- `waterRequirement` per plant (we have `waterTolerance`, days without
+  water, which is a different thing)
+- a parasite vulnerability list per species
+- a working `health` value. `GardenSimBase.health` exists and nothing uses
+  it. Right now a plant dies outright from thirst or age rather than
+  losing health gradually, so there is nothing for damage or healing to
+  act on.
+- a temperature response, and a comfortable range per species
+- a pest control module
