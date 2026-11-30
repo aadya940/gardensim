@@ -13,6 +13,10 @@ public class GardenApp extends Application {
     int frame = 0;
     final Map<Insect, Plant> target = new HashMap<>();
     final Map<Insect, Double> bugDepth = new HashMap<>();
+    final Map<Insect, double[]> vel = new HashMap<>();
+    final Map<Insect, double[]> hop = new HashMap<>();      // vx, vy of the current arc
+    final Map<Insect, javafx.scene.shape.Circle[]> trails = new HashMap<>();
+    static final double GRAVITY = 0.115;
 
     static Path sp(float[][] pts, String fill, String stroke, double w) {
         Path p = new Compositor(Shapes.toPoints(pts)).getPath();
@@ -98,19 +102,27 @@ public class GardenApp extends Application {
             haze.setSaturation(-(1 - z) * 0.45);
             sp.p().setEffect(haze);
         }
-        for (int i=0;i<2;i++){ Sprinkler s = new Sprinkler("S"+i, 6f);
+        double[] sprinklerX = {215, 575, 935};
+        double[] sprinklerZ = {0.95, 0.62, 0.88};
+        for (int i=0;i<3;i++){ Sprinkler s = new Sprinkler("S"+i, 6f);
             Group jets = new Group(sp(Shapes.SPRAY,null,"#4FC3F7",1.5), sp(Shapes.SPRAY,null,"#4FC3F7",1.5));
-            jets.getChildren().get(0).setLayoutY(-30);
-            jets.getChildren().get(1).setLayoutY(-30); jets.getChildren().get(1).setScaleX(-1);
+            jets.getChildren().get(0).setLayoutY(-52); jets.getChildren().get(0).setLayoutX(14);
+            jets.getChildren().get(1).setLayoutY(-52); jets.getChildren().get(1).setLayoutX(14);
+            jets.getChildren().get(1).setScaleX(0.7); jets.getChildren().get(1).setScaleY(0.7);
             Group art = new Group(jets, sp(Shapes.SPRINKLER_BASE,"#90A4AE","#546E7A",1.2));
-            Path h = sp(Shapes.SPRINKLER_HEAD,"#607D8B","#37474F",1); h.setLayoutY(-28);
-            art.getChildren().add(h);
+            Path nz = sp(Shapes.SPRINKLER_NOZZLE,"#546E7A","#37474F",1); nz.setLayoutY(-46);
+            Path h = sp(Shapes.SPRINKLER_HEAD,"#607D8B","#37474F",1); h.setLayoutY(-44);
+            art.getChildren().addAll(nz, h);
             s.getChildren().add(art);
-            garden.install(s, 330 + i*470);
-            s.setLayoutY(-18);
+            garden.install(s, sprinklerX[i]);
+            double sz = sprinklerZ[i];
+            s.setLayoutY(-(1-sz)*(GROUND-HORIZON));
+            s.setScaleX(sz); s.setScaleY(sz);
             sprinklerJets.add(jets);
             sprinklerHeads.add(h);
         }
+        Group trailLayer = new Group();
+        garden.getChildren().add(trailLayer);
         for (int i=0;i<26;i++) {
             Insect b = newBug(i, 0);
             double z = 0.45 + (i % 7) / 12.0;
@@ -202,7 +214,32 @@ public class GardenApp extends Application {
                     double s = b instanceof Beetle ? .8 : 1;
                     b.setScaleX(dx>=0? s : -s);
                 } else { b.feed(tgt, day); target.put(b, garden.targetFor(b)); }
-                if (flier) b.setVisible(isDay);
+                final double bz = bugDepth.getOrDefault(b, 1.0);
+                if (flier) {
+                    b.setVisible(isDay);
+                    javafx.scene.shape.Circle[] tr = trails.get(b);
+                    if (tr == null) {
+                        tr = new javafx.scene.shape.Circle[9];
+                        for (int t2 = 0; t2 < tr.length; t2++) {
+                            javafx.scene.shape.Circle c = new javafx.scene.shape.Circle(1.9);
+                            c.setFill(Color.web("#FFF59D"));
+                            c.setOpacity(0.30 * (1 - t2 / (double) tr.length));
+                            tr[t2] = c;
+                            trailLayer.getChildren().add(c);
+                        }
+                        trails.put(b, tr);
+                    }
+                    for (int t2 = tr.length - 1; t2 > 0; t2--) {
+                        tr[t2].setLayoutX(tr[t2 - 1].getLayoutX());
+                        tr[t2].setLayoutY(tr[t2 - 1].getLayoutY());
+                    }
+                    tr[0].setLayoutX(b.getLayoutX());
+                    tr[0].setLayoutY(b.getLayoutY());
+                    for (int t2 = 0; t2 < tr.length; t2++) {
+                        tr[t2].setVisible(isDay);
+                        tr[t2].setRadius(1.9 * bz * (1 - t2 / (double) tr.length));
+                    }
+                }
             }
 
             for (int i = 0; i < sprinklerJets.size(); i++) {

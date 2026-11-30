@@ -21,6 +21,14 @@ public class Randomizer {
         return rand.nextFloat() < p;
     }
 
+    public float nextFloat() {
+        return rand.nextFloat();
+    }
+
+    public float range(float lo, float hi) {
+        return lo + rand.nextFloat() * (hi - lo);
+    }
+
     public Weather pickWeather(List<Weather> options) {
         if (options.isEmpty()) return null;
         return options.get(rand.nextInt(options.size()));
