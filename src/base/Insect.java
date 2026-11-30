@@ -105,8 +105,8 @@ public abstract class Insect extends GardenSimBase {
     public void die() {
         alive = false;
         setOpacity(0);
-        GardenLog.event(GardenLog.DEATH, getName(),
-            String.format("died at age %.0f of %d days", currAge, maxAge));
+        GardenLog.tally(GardenLog.DEATH, getName(),
+            "died of old age at " + maxAge + " days");
     }
 
     public boolean isAlive() { return alive; }

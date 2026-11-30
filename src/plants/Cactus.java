@@ -36,4 +36,9 @@ public class Cactus extends Plant {
     public void render() {
         getChildren().add(shape(Shapes.CACTUS, "#2E7D32", "#1B5E20"));
     }
+
+    @Override
+    public Plant seed(float day) {
+        return new Cactus(day);
+    }
 }

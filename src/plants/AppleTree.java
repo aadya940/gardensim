@@ -95,4 +95,9 @@ public class AppleTree extends Plant {
         isTree = true;
         GardenLog.event(GardenLog.GROWTH, getName(), "matured into a tree, now bears fruit");
     }
+
+    @Override
+    public Plant seed(float day) {
+        return new AppleTree(day);
+    }
 }

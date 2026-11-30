@@ -151,6 +151,7 @@ public class Garden extends GardenSimBase {
         sprout.render();
         sprout.setLayoutX(dead.getLayoutX());
         sprout.setLayoutY(dead.getLayoutY());
+        sprout.setDepthScale(dead.getDepthScale());
         plants.set(i, sprout);
         getChildren().remove(dead);
         getChildren().add(sprout);

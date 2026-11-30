@@ -60,12 +60,13 @@ public abstract class Plant extends GardenSimBase {
         currAge = currentDay - plantedDay;
 
         if (currentDay - lastWateredDay > waterTolerance) {
-            die();
+            die("went " + (int)(currentDay - lastWateredDay) + " days without water, tolerance "
+                + (int) waterTolerance);
             return;
         }
 
         if (currAge >= maxAge) {
-            die();
+            die(null);
             return;
         }
 
@@ -189,6 +190,9 @@ public abstract class Plant extends GardenSimBase {
 
     public abstract void convertToTree();
 
+    /// A new plant of the same kind, for replacing this one when it dies.
+    public abstract Plant seed(float day);
+
     public void harvest() {
         // the plants where hasFruit is true.
         GardenLog.event(GardenLog.TENDING, getName(), "harvested, " + fruits.size() + " fruit on the plant");
@@ -211,13 +215,22 @@ public abstract class Plant extends GardenSimBase {
     }
 
     public void die() {
+        die(null);
+    }
+
+    /// cause null means old age, which is routine and only tallied.
+    public void die(String cause) {
         // Make invisible, use opacity.
         // Same for all classes.
         alive = false;
         setOpacity(0);
-        GardenLog.event(GardenLog.DEATH, getName(),
-            String.format("died at age %.0f of %d days, %d leaves, %d fruit",
-                          currAge, maxAge, leafCount, fruits.size()));
+        if (cause == null) {
+            GardenLog.tally(GardenLog.DEATH, getName(), "died of old age at " + maxAge + " days");
+        } else {
+            GardenLog.event(GardenLog.DEATH, getName(),
+                String.format("died at age %.0f of %d, %d leaves, %d fruit: %s",
+                              currAge, maxAge, leafCount, fruits.size(), cause));
+        }
     }
 
 }

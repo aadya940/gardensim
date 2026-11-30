@@ -47,11 +47,11 @@ public class Bee extends Insect {
     // the trail sits in the bee's parent, not inside the bee: it has to stay
     // where the bee has been, not travel with it.
     private final Circle[] trail = new Circle[9];
-    private boolean trailReady;
+    private Group trailHome;   // where the trail was put, which is not always the current parent
 
     private void layTrail() {
         if (!(getParent() instanceof Group world)) return;
-        if (!trailReady) {
+        if (trailHome == null) {
             int at = world.getChildren().indexOf(this);
             for (int i = 0; i < trail.length; i++) {
                 Circle c = new Circle(1.9);
@@ -60,7 +60,7 @@ public class Bee extends Insect {
                 trail[i] = c;
             }
             world.getChildren().addAll(Math.max(0, at), java.util.Arrays.asList(trail));
-            trailReady = true;
+            trailHome = world;
         }
         for (int i = trail.length - 1; i > 0; i--) {
             trail[i].setLayoutX(trail[i - 1].getLayoutX());
@@ -77,10 +77,12 @@ public class Bee extends Insect {
     @Override
     public void die() {
         super.die();
-        if (trailReady && getParent() instanceof Group world) {
-            world.getChildren().removeAll(trail);
+        // remove from where the trail actually lives: a bee that dies perched
+        // on a fruit has a different parent than the one holding its trail.
+        if (trailHome != null) {
+            trailHome.getChildren().removeAll(trail);
+            trailHome = null;
         }
-        trailReady = false;
     }
 
     @Override

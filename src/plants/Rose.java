@@ -62,4 +62,9 @@ public class Rose extends Plant {
         bloom.setLayoutY(-74);
         getChildren().addAll(shape(Shapes.STEM, "#5D7A3A", "#44562A"), bloom);
     }
+
+    @Override
+    public Plant seed(float day) {
+        return new Rose(day);
+    }
 }

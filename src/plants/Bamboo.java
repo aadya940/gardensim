@@ -49,4 +49,9 @@ public class Bamboo extends Plant {
     public void render() {
         getChildren().add(shape(Shapes.BAMBOO, "#9CCC65", "#689F38"));
     }
+
+    @Override
+    public Plant seed(float day) {
+        return new Bamboo(day);
+    }
 }

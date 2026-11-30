@@ -26,6 +26,8 @@ public final class GardenLog {
     private static float day = 0;
     private static String phase = "Day";
     private static long written = 0;
+    private static final java.util.Map<String, Integer> tallies = new java.util.HashMap<>();
+    private static int tallyEvery = 50;
 
     static {
         // a long run may be killed rather than closed.
@@ -57,6 +59,22 @@ public final class GardenLog {
             // never take the garden down over a log write
             System.err.println("garden log write failed: " + e.getMessage());
         }
+    }
+
+    /// For routine churn. Counted, and written once every tallyEvery times,
+    /// so grass turning over for the hundredth time does not bury the rest.
+    public static void tally(String category, String actor, String what) {
+        String key = category + "|" + actor + "|" + what;
+        int n = tallies.merge(key, 1, Integer::sum);
+        if (n == 1) {
+            event(category, actor, what);
+        } else if (n % tallyEvery == 0) {
+            event(category, actor, what + "  [" + n + " so far]");
+        }
+    }
+
+    public static void setTallyEvery(int n) {
+        tallyEvery = Math.max(1, n);
     }
 
     private static void open() throws IOException {

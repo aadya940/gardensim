@@ -52,4 +52,9 @@ public class CherryBlossom extends Plant {
         canopy.setLayoutY(-128);
         getChildren().addAll(shape(Shapes.TRUNK, "#8D6E63", "#5D4037"), canopy);
     }
+
+    @Override
+    public Plant seed(float day) {
+        return new CherryBlossom(day);
+    }
 }

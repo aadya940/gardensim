@@ -100,6 +100,7 @@ public class GardenApp extends Application {
             haze.setSaturation(-(1 - z) * 0.45);
             sp.p().setEffect(haze);
         }
+
         double[] sprinklerX = {215, 575, 935};
         double[] sprinklerZ = {0.95, 0.62, 0.88};
         for (int i=0;i<3;i++){ Sprinkler s = new Sprinkler("S"+i, 6f);
@@ -141,7 +142,7 @@ public class GardenApp extends Application {
         Timeline tl = new Timeline(new KeyFrame(Duration.millis(55), e -> {
             try {
                 frame++;
-                garden.tick();                                  // the whole model, one call
+                garden.tick();                                  // the whole model
                 float day = garden.getDay();
                 GardenClock clk = garden.getClock();
                 boolean isDay = clk.isDay();
@@ -153,11 +154,12 @@ public class GardenApp extends Application {
                         GardenLog.event(GardenLog.GARDEN, sprout.getName(), "seeded where a " + p.getName() + " died");
                         garden.replace(p, sprout);
                     }
+
                 for (int i = 0; i < garden.getInsects().size(); i++) {
                     Insect b = garden.getInsects().get(i);
                     if (!b.isAlive()) {
                         Insect born = newBug(i, day);
-                        GardenLog.event(GardenLog.GARDEN, born.getName(), "hatched to replace a dead " + b.getName());
+                        GardenLog.tally(GardenLog.GARDEN, born.getName(), "hatched to replace one that died");
                         garden.replace(b, born);
                     }
                 }
@@ -205,13 +207,14 @@ public class GardenApp extends Application {
                     off > 0 ? "   [" + off + " sprinkler left off]" : ""));
                 hud2.setFill(isDay ? Color.web("#555") : Color.web("#AFC0D6"));
             } catch (Throwable ex) {
-                // one bad frame must not stop the garden: the monitor
+                // one bad frame must not stop the garden, the monitor
                 // only sees a frozen clock, and that scores as a crash.
                 GardenLog.event(GardenLog.GARDEN, "GardenApp",
                         "recovered from " + ex.getClass().getSimpleName()
                         + ": " + ex.getMessage());
             }
         }));
+
         tl.setCycleCount(Animation.INDEFINITE); tl.play();
 
         Scene sc = new Scene(root, W, H, Color.web("#9FD3F0"));
@@ -219,7 +222,9 @@ public class GardenApp extends Application {
             GardenLog.event(GardenLog.GARDEN, "Garden", "simulation stopped");
             GardenLog.close();
         });
+
         st.setTitle("gardensim"); st.setScene(sc); st.setResizable(false); st.show();
+    
     }
     public static void main(String[] a){ launch(a); }
 }

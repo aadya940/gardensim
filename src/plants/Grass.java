@@ -55,4 +55,9 @@ public class Grass extends Plant {
     @Override
     public void render() {
     }
+
+    @Override
+    public Plant seed(float day) {
+        return new Grass(day);
+    }
 }
