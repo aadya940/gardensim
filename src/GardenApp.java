@@ -150,8 +150,8 @@ public class GardenApp extends Application {
                 // replace the dead
                 for (Plant p : new ArrayList<>(garden.getPlants()))
                     if (p.getOpacity() == 0) {
-                        Plant sprout = new Grass(day);
-                        GardenLog.event(GardenLog.GARDEN, sprout.getName(), "seeded where a " + p.getName() + " died");
+                        Plant sprout = p.seed(day);
+                        GardenLog.tally(GardenLog.GARDEN, sprout.getName(), "reseeded where one died");
                         garden.replace(p, sprout);
                     }
 
