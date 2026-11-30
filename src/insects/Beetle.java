@@ -20,6 +20,8 @@ public class Beetle extends Insect {
         favouriteFruit = "Apple";
         eatRate = 1;
         pesticideResistance = 0.6f;
+        speed = 1.5f;
+        baseScale = 0.8f;
     }
 
     @Override

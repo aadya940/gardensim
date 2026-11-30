@@ -19,6 +19,7 @@ public class Caterpillar extends Insect {
         favouriteFruit = null;
         eatRate = 2;
         pesticideResistance = 0.3f;
+        speed = 1.2f;
     }
 
     @Override

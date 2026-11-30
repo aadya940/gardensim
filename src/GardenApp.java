@@ -11,12 +11,7 @@ public class GardenApp extends Application {
 
     static final double GROUND = 500, W = 1140, H = 620, HORIZON = 330;
     int frame = 0;
-    final Map<Insect, Plant> target = new HashMap<>();
-    final Map<Insect, Double> bugDepth = new HashMap<>();
-    final Map<Insect, double[]> vel = new HashMap<>();
-    final Map<Insect, double[]> hop = new HashMap<>();      // vx, vy of the current arc
     final Map<Insect, javafx.scene.shape.Circle[]> trails = new HashMap<>();
-    static final double GRAVITY = 0.115;
 
     static Path sp(float[][] pts, String fill, String stroke, double w) {
         Path p = new Compositor(Shapes.toPoints(pts)).getPath();
@@ -31,7 +26,7 @@ public class GardenApp extends Application {
         else b = new Caterpillar(day);
         b.render();
         b.setLayoutX(40 + (i*137 % 1000)/1000.0*(W-80));
-        b.setLayoutY(b instanceof Bee ? -150 : -7);
+        b.setLayoutY(b.canFly() ? -150 : -7);
         return b;
     }
 
@@ -67,7 +62,7 @@ public class GardenApp extends Application {
             d.setScaleX(.8); d.setScaleY(1.3); d.setOpacity(.75); rain.getChildren().add(d); }
         rain.setVisible(false);
 
-        // ---------- the model ----------
+        //  the model 
         Garden garden = new Garden(11);
         garden.setLayoutY(GROUND);
         garden.getClock().setSpeed(0.5f);
@@ -92,11 +87,10 @@ public class GardenApp extends Application {
             spots.add(new Spot(p, -60 + seed.nextDouble()*(W+120), z));
         }
         spots.sort(Comparator.comparingDouble(Spot::z));
+        garden.setGroundSpan((float)(GROUND - HORIZON));
         for (Spot sp : spots) {
-            garden.plant(sp.p(), sp.x());
             double z = sp.z();
-            sp.p().setLayoutY(-(1 - z) * (GROUND - HORIZON));   // further back sits higher
-            sp.p().setDepthScale((float)(0.38 + 0.72 * z));
+            garden.plant(sp.p(), sp.x(), z);
             ColorAdjust haze = new ColorAdjust();
             haze.setBrightness((1 - z) * 0.26);
             haze.setSaturation(-(1 - z) * 0.45);
@@ -123,13 +117,7 @@ public class GardenApp extends Application {
         }
         Group trailLayer = new Group();
         garden.getChildren().add(trailLayer);
-        for (int i=0;i<26;i++) {
-            Insect b = newBug(i, 0);
-            double z = 0.45 + (i % 7) / 12.0;
-            b.setScaleX(b.getScaleX()*z); b.setScaleY(b.getScaleY()*z);
-            bugDepth.put(b, z);
-            garden.release(b);
-        }
+        for (int i=0;i<26;i++) garden.release(newBug(i, 0));
 
         root.getChildren().addAll(sky, sunG, moonG);
         root.getChildren().addAll(clouds);
@@ -160,13 +148,9 @@ public class GardenApp extends Application {
             for (int i = 0; i < garden.getInsects().size(); i++) {
                 Insect b = garden.getInsects().get(i);
                 if (!b.isAlive()) {
-                    target.remove(b);
-                    Insect born = newBug(i, day);
-                    double z = bugDepth.getOrDefault(b, 1.0);
-                    born.setScaleX(born.getScaleX()*z); born.setScaleY(born.getScaleY()*z);
-                    bugDepth.remove(b); bugDepth.put(born, z);
-                    born.setLayoutY(-(1-z)*(GROUND-HORIZON));
-                    garden.replace(b, born);
+                    javafx.scene.shape.Circle[] old = trails.remove(b);
+                    if (old != null) trailLayer.getChildren().removeAll(old);
+                    garden.replace(b, newBug(i, day));
                 }
             }
 
@@ -196,56 +180,34 @@ public class GardenApp extends Application {
                 if (c.getLayoutX() > W+70) c.setLayoutX(-70);
                 c.setOpacity(c.getOpacity() + (ct-c.getOpacity())*0.04); }
 
-            // insects hunt the target the garden picked for them
+            // insects,  Garden moves them now; this is just the trail
             for (Insect b : garden.getInsects()) {
                 if (b.getParent() instanceof Fruit) { b.setVisible(true); continue; }
-                Plant tgt = target.get(b);
-                if (tgt == null || tgt.getOpacity() == 0) { tgt = garden.targetFor(b); target.put(b, tgt); }
-                if (tgt == null) continue;
-                boolean flier = b instanceof Bee;
-                double tx = tgt.getLayoutX();
-                double ground = tgt.getLayoutY();
-                double ty = flier ? ground - 110*tgt.getScaleY() : ground - 5;
-                double dx = tx-b.getLayoutX(), dy = ty-b.getLayoutY(), dist = Math.hypot(dx,dy);
-                double spd = flier ? 4.5 : 1.6;
-                if (dist > spd) {
-                    b.setLayoutX(b.getLayoutX()+dx/dist*spd);
-                    b.setLayoutY(b.getLayoutY()+dy/dist*spd);
-                    double s = b instanceof Beetle ? .8 : 1;
-                    b.setScaleX(dx>=0? s : -s);
-                } else { b.feed(tgt, day); target.put(b, garden.targetFor(b)); }
-                final double bz = bugDepth.getOrDefault(b, 1.0);
-                if (flier) {
-                    b.setVisible(isDay);
-                    javafx.scene.shape.Circle[] tr = trails.get(b);
-                    if (tr == null) {
-                        tr = new javafx.scene.shape.Circle[9];
-                        for (int t2 = 0; t2 < tr.length; t2++) {
-                            javafx.scene.shape.Circle c = new javafx.scene.shape.Circle(1.9);
-                            c.setFill(Color.web("#FFF59D"));
-                            c.setOpacity(0.30 * (1 - t2 / (double) tr.length));
-                            tr[t2] = c;
-                            trailLayer.getChildren().add(c);
-                        }
-                        trails.put(b, tr);
-                    }
-                    for (int t2 = tr.length - 1; t2 > 0; t2--) {
-                        tr[t2].setLayoutX(tr[t2 - 1].getLayoutX());
-                        tr[t2].setLayoutY(tr[t2 - 1].getLayoutY());
-                    }
-                    tr[0].setLayoutX(b.getLayoutX());
-                    tr[0].setLayoutY(b.getLayoutY());
-                    for (int t2 = 0; t2 < tr.length; t2++) {
-                        tr[t2].setVisible(isDay);
-                        tr[t2].setRadius(1.9 * bz * (1 - t2 / (double) tr.length));
-                    }
-                }
-            }
+                if (!b.canFly()) continue;
+                b.setVisible(isDay);
 
-            for (int i = 0; i < sprinklerJets.size(); i++) {
-                Sprinkler s = garden.getWatering().getSprinklers().get(i);
-                sprinklerJets.get(i).setVisible(s.isOn() && garden.getWeather().needsWatering());
-                sprinklerHeads.get(i).setFill(Color.web(s.isOn() ? "#607D8B" : "#B71C1C"));
+                javafx.scene.shape.Circle[] tr = trails.get(b);
+                if (tr == null) {
+                    tr = new javafx.scene.shape.Circle[9];
+                    for (int t2 = 0; t2 < tr.length; t2++) {
+                        javafx.scene.shape.Circle c = new javafx.scene.shape.Circle(1.9);
+                        c.setFill(Color.web("#FFF59D"));
+                        c.setOpacity(0.30 * (1 - t2 / (double) tr.length));
+                        tr[t2] = c;
+                        trailLayer.getChildren().add(c);
+                    }
+                    trails.put(b, tr);
+                }
+                for (int t2 = tr.length - 1; t2 > 0; t2--) {
+                    tr[t2].setLayoutX(tr[t2 - 1].getLayoutX());
+                    tr[t2].setLayoutY(tr[t2 - 1].getLayoutY());
+                }
+                tr[0].setLayoutX(b.getLayoutX());
+                tr[0].setLayoutY(b.getLayoutY());
+                for (int t2 = 0; t2 < tr.length; t2++) {
+                    tr[t2].setVisible(isDay);
+                    tr[t2].setRadius(1.9 * b.getDepth() * (1 - t2 / (double) tr.length));
+                }
             }
 
             AppleTree at = null;

@@ -31,6 +31,63 @@ public abstract class Insect extends GardenSimBase {
         }
     }
 
+    protected Plant target;
+    protected Randomizer rnd;
+    protected float depth = 1f;        // matches the depthScale of what it visits
+    protected float baseScale = 1f;
+    protected float speed = 1.5f;
+    protected double vx = 1, vy = 0;
+
+    public void setRandomizer(Randomizer r) { this.rnd = r; }
+
+    public Plant getTarget() { return target; }
+
+    public void setTarget(Plant p) { this.target = p; }
+
+    public float getDepth() { return depth; }
+
+    public boolean move(Plant tgt, float currentDay) {
+        // returns true once it has arrived and fed, so the caller re-targets.
+        if (!alive || tgt == null) return false;
+        if (getParent() instanceof Fruit) return false;   // perched, fruit owns it
+
+        depth += (tgt.getDepthScale() - depth) * 0.035f;
+
+        double lane = tgt.getLayoutY();
+        double tx = tgt.getLayoutX();
+        double ty = fly ? lane - 110 * tgt.getScaleY() : lane - 5;
+        double dx = tx - getLayoutX(), dy = ty - getLayoutY();
+        double dist = Math.hypot(dx, dy);
+        double spd = speed * (0.45 + 0.55 * depth);
+
+        if (dist <= spd * 2) {
+            feed(tgt, currentDay);
+            return true;
+        }
+
+        step(dx, dy, dist, spd, ty);
+
+        double s = baseScale * depth;
+        setScaleX(vx >= 0 ? s : -s);
+        setScaleY(s);
+        return false;
+    }
+
+    protected void step(double dx, double dy, double dist, double spd, double ty) {
+        // crawl: steer toward the target with some inertia, so it curves.
+        double ux = dx / dist, uy = dy / dist;
+        vx += (ux - vx) * 0.16;
+        vy += (uy - vy) * 0.16;
+        double n = Math.hypot(vx, vy);
+        if (n > 0) { vx /= n; vy /= n; }
+        setLayoutX(getLayoutX() + vx * spd);
+        setLayoutY(getLayoutY() + vy * spd);
+    }
+
+    protected float rand(float lo, float hi) {
+        return rnd == null ? (lo + hi) / 2f : rnd.range(lo, hi);
+    }
+
     public abstract void feed(Plant plant, float currentDay);
 
     public void spray(float strength) {

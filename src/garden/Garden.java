@@ -23,11 +23,23 @@ public class Garden extends GardenSimBase {
     private Weather weather = new Sunny();
     private float weatherChange = 0.07f;
     private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
-    private float sprinklerFixed = 0.3f;     // chance someone notices
+    private float sprinklerFixed = 0.3f;
+    private float groundSpan = 170;   // pixels between horizon and front edge     // chance someone notices
 
     public Garden(long seed) {
         this.name = "Garden";
         this.rnd = new Randomizer(seed);
+    }
+
+    public void setGroundSpan(float span) {
+        this.groundSpan = span;
+    }
+
+    public void plant(Plant p, double x, double z) {
+        // z 0 = far, 1 = near. sets how far back it stands and how big it reads.
+        plant(p, x);
+        p.setLayoutY(-(1 - z) * groundSpan);
+        p.setDepthScale((float) (0.38 + 0.72 * z));
     }
 
     public void plant(Plant p, double x) {
@@ -39,6 +51,7 @@ public class Garden extends GardenSimBase {
     }
 
     public void release(Insect i) {
+        i.setRandomizer(rnd);
         insects.add(i);
         getChildren().add(i);
     }
@@ -76,9 +89,13 @@ public class Garden extends GardenSimBase {
             p.update(currentDay);
         }
 
-        rnd.assignInsects(insects, plants, currentDay);
-
         for (Insect i : insects) {
+            if (i.getTarget() == null || i.getTarget().getOpacity() == 0) {
+                i.setTarget(rnd.pickTargetFor(i, plants));
+            }
+            if (i.move(i.getTarget(), currentDay)) {
+                i.setTarget(rnd.pickTargetFor(i, plants));
+            }
             i.update(currentDay);
         }
     }
@@ -101,6 +118,7 @@ public class Garden extends GardenSimBase {
     public void replace(Insect dead, Insect born) {
         int i = insects.indexOf(dead);
         if (i < 0) return;
+        born.setRandomizer(rnd);
         insects.set(i, born);
         getChildren().remove(dead);
         getChildren().add(born);

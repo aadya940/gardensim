@@ -19,6 +19,8 @@ public class Bee extends Insect {
         favouriteFruit = "Apple";
         eatRate = 0;
         pesticideResistance = 0.2f;
+        speed = 4.2f;
+        baseScale = 1f;
     }
 
     @Override
@@ -34,6 +36,26 @@ public class Bee extends Insect {
             logger.info(getName() + " pollinated " + plant.getName() + " on day " + currentDay);
             return;
         }
+    }
+
+    private boolean hopping;
+    private static final double GRAVITY = 0.115;
+
+    @Override
+    protected void step(double dx, double dy, double dist, double spd, double ty) {
+        // a bee lobs itself: each hop is an arc aimed at the target, then
+        // it relaunches. flight time and loft vary per hop.
+        if (!hopping) {
+            double flight = Math.clamp(dist / (spd * 0.9), 11, 34) * rand(0.8f, 1.25f);
+            vx = dx / flight;
+            vy = dy / flight - 0.5 * GRAVITY * flight - rand(0.2f, 1.3f);
+            hopping = true;
+        }
+        vy += GRAVITY;
+        setLayoutX(getLayoutX() + vx);
+        setLayoutY(getLayoutY() + vy);
+        setRotate(Math.toDegrees(Math.atan2(vy, Math.max(0.4, Math.abs(vx)))) * 0.55);
+        if (vy > 0 && getLayoutY() >= ty) hopping = false;
     }
 
     @Override

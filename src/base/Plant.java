@@ -166,6 +166,10 @@ public abstract class Plant extends GardenSimBase {
         return fruits;
     }
 
+    public float getDepthScale() {
+        return depthScale;
+    }
+
     public int getLeafCount() {
         return leafCount;
     }
