@@ -27,7 +27,7 @@ public final class Shapes {
     };
 
     public static final float[][] LEAF = {
-        {0, 0}, {12, -11}, {31, -13}, {17, 2}, {5, 5}, {0, 0}
+        {-15, 0}, {-3, -11}, {16, -13}, {2, 2}, {-10, 5}, {-15, 0}
     };
 
     public static final float[][] APPLE = {
@@ -60,7 +60,7 @@ public final class Shapes {
     };
 
     public static final float[][] GRASS_BLADE = {
-        {0, 0}, {4, -18}, {6, -42}, {2, -47}, {-2, -30}, {-4, -10}, {0, 0}
+        {0, 0}, {2.2f, -22}, {3.2f, -48}, {0.6f, -56}, {-1.4f, -34}, {-2.4f, -12}, {0, 0}
     };
 
     public static final float[][] PETAL = {

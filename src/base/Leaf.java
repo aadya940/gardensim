@@ -10,6 +10,12 @@ public class Leaf extends GardenSimBase {
     protected float grownDay;
     protected float angle;
     protected boolean fallen;
+    protected float[][] outline = Shapes.LEAF;
+
+    public Leaf(float[][] outline, String color, float size, float angle, float grownDay) {
+        this(color, size, angle, grownDay);
+        this.outline = outline;
+    }
 
     public Leaf(String color, float size, float angle, float grownDay) {
         this.name = "Leaf";
@@ -21,7 +27,7 @@ public class Leaf extends GardenSimBase {
 
     @Override
     public void render() {
-        Path blade = new Compositor(Shapes.toPoints(Shapes.LEAF)).getPath();
+        Path blade = new Compositor(Shapes.toPoints(outline)).getPath();
         blade.setFill(Color.web(color));
         blade.setStroke(Color.web("#3E5522"));
         blade.setStrokeWidth(0.5);

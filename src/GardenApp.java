@@ -5,12 +5,14 @@ import javafx.scene.*; import javafx.scene.layout.Pane; import javafx.scene.pain
 import javafx.scene.shape.*; import javafx.scene.text.*; import javafx.stage.Stage;
 import javafx.util.Duration;
 import java.util.*;
+import javafx.scene.effect.ColorAdjust;
 
 public class GardenApp extends Application {
 
-    static final double GROUND = 470, W = 1140, H = 620;
+    static final double GROUND = 500, W = 1140, H = 620, HORIZON = 330;
     int frame = 0;
     final Map<Insect, Plant> target = new HashMap<>();
+    final Map<Insect, Double> bugDepth = new HashMap<>();
 
     static Path sp(float[][] pts, String fill, String stroke, double w) {
         Path p = new Compositor(Shapes.toPoints(pts)).getPath();
@@ -31,8 +33,19 @@ public class GardenApp extends Application {
 
     @Override public void start(Stage st) {
         Pane root = new Pane();
-        Rectangle sky = new Rectangle(0,0,W,GROUND);
-        Rectangle soil = new Rectangle(0,GROUND,W,H-GROUND); soil.setFill(Color.web("#7A6A4F"));
+        Rectangle sky = new Rectangle(0,0,W,HORIZON+2);
+        // the ground recedes: far band is hazier and cooler, near band darker
+        Rectangle farGround  = new Rectangle(0,HORIZON,W,GROUND-HORIZON);
+        farGround.setFill(new javafx.scene.paint.LinearGradient(0,0,0,1,true,
+            javafx.scene.paint.CycleMethod.NO_CYCLE,
+            new javafx.scene.paint.Stop(0, Color.web("#A8B692")),
+            new javafx.scene.paint.Stop(0.55, Color.web("#8A8A63")),
+            new javafx.scene.paint.Stop(1, Color.web("#7A6A4F"))));
+        Rectangle soil = new Rectangle(0,GROUND,W,H-GROUND);
+        soil.setFill(new javafx.scene.paint.LinearGradient(0,0,0,1,true,
+            javafx.scene.paint.CycleMethod.NO_CYCLE,
+            new javafx.scene.paint.Stop(0, Color.web("#7A6A4F")),
+            new javafx.scene.paint.Stop(1, Color.web("#584B36"))));
 
         Group sunG = new Group();
         for (int i=0;i<8;i++){ Path r = sp(Shapes.SUN_RAY,"#FBC02D","#F9A825",.7); r.setLayoutY(-16);
@@ -62,12 +75,28 @@ public class GardenApp extends Application {
         List<Group> sprinklerJets = new ArrayList<>();
         List<Path> sprinklerHeads = new ArrayList<>();
         Random seed = new Random(5);
-        for (int i=0;i<46;i++){
+        // depth: z 0 = far, 1 = near. build the list, sort far-first so the
+        // painter's order gives overlap, then place and haze by distance.
+        record Spot(Plant p, double x, double z) {}
+        List<Spot> spots = new ArrayList<>();
+        for (int i=0;i<120;i++){
             float born = -seed.nextInt(40);
             int k = seed.nextInt(100);
             Plant p = k<34 ? new Grass(born) : k<46 ? new Rose(born) : k<54 ? new Cactus(born)
                     : k<70 ? new Bamboo(born) : k<84 ? new CherryBlossom(born) : new AppleTree(born);
-            garden.plant(p, 25 + i*(W-50)/45.0);
+            double z = 0.14 + 0.86 * Math.pow(seed.nextDouble(), 0.75);
+            spots.add(new Spot(p, -60 + seed.nextDouble()*(W+120), z));
+        }
+        spots.sort(Comparator.comparingDouble(Spot::z));
+        for (Spot sp : spots) {
+            garden.plant(sp.p(), sp.x());
+            double z = sp.z();
+            sp.p().setLayoutY(-(1 - z) * (GROUND - HORIZON));   // further back sits higher
+            sp.p().setDepthScale((float)(0.38 + 0.72 * z));
+            ColorAdjust haze = new ColorAdjust();
+            haze.setBrightness((1 - z) * 0.26);
+            haze.setSaturation(-(1 - z) * 0.45);
+            sp.p().setEffect(haze);
         }
         for (int i=0;i<2;i++){ Sprinkler s = new Sprinkler("S"+i, 6f);
             Group jets = new Group(sp(Shapes.SPRAY,null,"#4FC3F7",1.5), sp(Shapes.SPRAY,null,"#4FC3F7",1.5));
@@ -78,14 +107,29 @@ public class GardenApp extends Application {
             art.getChildren().add(h);
             s.getChildren().add(art);
             garden.install(s, 330 + i*470);
+            s.setLayoutY(-18);
             sprinklerJets.add(jets);
             sprinklerHeads.add(h);
         }
-        for (int i=0;i<18;i++) garden.release(newBug(i, 0));
+        for (int i=0;i<26;i++) {
+            Insect b = newBug(i, 0);
+            double z = 0.45 + (i % 7) / 12.0;
+            b.setScaleX(b.getScaleX()*z); b.setScaleY(b.getScaleY()*z);
+            bugDepth.put(b, z);
+            garden.release(b);
+        }
 
         root.getChildren().addAll(sky, sunG, moonG);
         root.getChildren().addAll(clouds);
-        root.getChildren().addAll(soil, garden, rain);
+        Rectangle fog = new Rectangle(0, HORIZON-34, W, 80);
+        fog.setFill(new javafx.scene.paint.LinearGradient(0,0,0,1,true,
+            javafx.scene.paint.CycleMethod.NO_CYCLE,
+            new javafx.scene.paint.Stop(0, Color.web("#FFFFFF", 0.0)),
+            new javafx.scene.paint.Stop(0.45, Color.web("#E8EEF2", 0.55)),
+            new javafx.scene.paint.Stop(1, Color.web("#E8EEF2", 0.0))));
+        fog.setMouseTransparent(true);
+
+        root.getChildren().addAll(farGround, fog, soil, garden, rain);
 
         Text hud = new Text(20,30,""); hud.setFont(Font.font("Monospaced",14));
         Text hud2 = new Text(20,50,""); hud2.setFont(Font.font("Monospaced",12));
@@ -103,7 +147,15 @@ public class GardenApp extends Application {
                 if (p.getOpacity() == 0) garden.replace(p, new Grass(day));
             for (int i = 0; i < garden.getInsects().size(); i++) {
                 Insect b = garden.getInsects().get(i);
-                if (!b.isAlive()) { target.remove(b); garden.replace(b, newBug(i, day)); }
+                if (!b.isAlive()) {
+                    target.remove(b);
+                    Insect born = newBug(i, day);
+                    double z = bugDepth.getOrDefault(b, 1.0);
+                    born.setScaleX(born.getScaleX()*z); born.setScaleY(born.getScaleY()*z);
+                    bugDepth.remove(b); bugDepth.put(born, z);
+                    born.setLayoutY(-(1-z)*(GROUND-HORIZON));
+                    garden.replace(b, born);
+                }
             }
 
             // sky
@@ -139,7 +191,9 @@ public class GardenApp extends Application {
                 if (tgt == null || tgt.getOpacity() == 0) { tgt = garden.targetFor(b); target.put(b, tgt); }
                 if (tgt == null) continue;
                 boolean flier = b instanceof Bee;
-                double tx = tgt.getLayoutX(), ty = flier ? -120*tgt.getScaleY() : -7;
+                double tx = tgt.getLayoutX();
+                double ground = tgt.getLayoutY();
+                double ty = flier ? ground - 110*tgt.getScaleY() : ground - 5;
                 double dx = tx-b.getLayoutX(), dy = ty-b.getLayoutY(), dist = Math.hypot(dx,dy);
                 double spd = flier ? 4.5 : 1.6;
                 if (dist > spd) {

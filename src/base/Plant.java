@@ -18,10 +18,12 @@ public abstract class Plant extends GardenSimBase {
     protected float canopyY = 0;
     protected float canopyRadius = 0;
     protected String[] leafTones = {"#6B8E3D", "#7CB342", "#5A7A30"};
-    protected float leafSize = 0.42f;
-    protected int maxVisibleLeaves = 44;
+    protected float[][] leafShape = Shapes.LEAF;
+    protected float leafSize = 0.52f;
+    protected int maxVisibleLeaves = 170;
     protected int maxVisibleFruit = 14;
-    protected int leavesPerNode = 22;
+    protected int leavesPerNode = 4;
+    protected float depthScale = 1f;   // how far back it stands, 1 = front row
 
     protected boolean hasFruit;
     protected String color;
@@ -82,8 +84,12 @@ public abstract class Plant extends GardenSimBase {
         return Math.min(1f, currAge / (float) span);
     }
 
+    public void setDepthScale(float d) {
+        this.depthScale = d;
+    }
+
     public void refresh() {
-        float s = 0.10f + 0.90f * maturity();
+        float s = (0.10f + 0.90f * maturity()) * depthScale;
         setScaleX(s);
         setScaleY(s);
 
@@ -105,15 +111,27 @@ public abstract class Plant extends GardenSimBase {
         while (leaves.size() < want) {
             int i = leaves.size();
             double a = i * 2.39996;
-            Leaf l = new Leaf(leafTones[i % leafTones.length], leafSize,
+            Leaf l = new Leaf(leafShape, leafTones[i % leafTones.length],
+                              leafSize * (0.84f + (i % 7) * 0.05f),
                               (float) (Math.toDegrees(a) % 360), plantedDay + currAge);
             l.render();
-            double rad = canopyRadius * Math.sqrt((i + 3) / (want + 3.0));
-            l.setLayoutX(Math.cos(a) * rad);
-            l.setLayoutY(canopyY + Math.sin(a) * rad * 0.8);
+            placeLeaf(l, i, want);
             leaves.add(l);
             foliage.getChildren().add(l);
         }
+
+        // every leaf is placed against the current count, otherwise each new
+        // one lands at the same edge and they stack.
+        for (int i = 0; i < leaves.size(); i++) {
+            placeLeaf(leaves.get(i), i, leaves.size());
+        }
+    }
+
+    protected void placeLeaf(Leaf l, int i, int want) {
+        double a = i * 2.39996;
+        double rad = canopyRadius * Math.sqrt((i + 3) / (want + 3.0));
+        l.setLayoutX(Math.cos(a) * rad);
+        l.setLayoutY(canopyY + Math.sin(a) * rad * 0.8);
     }
 
     protected void refreshFruit() {

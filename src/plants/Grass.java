@@ -1,5 +1,6 @@
 package plants;
 
+import base.Leaf;
 import base.Plant;
 import base.Shapes;
 
@@ -18,6 +19,25 @@ public class Grass extends Plant {
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;
         reduceLeavesOnPrune = 0.2f;
+
+        // a tuft is blades, not one shape. they multiply first, then lengthen.
+        leafShape = Shapes.GRASS_BLADE;
+        leafTones = new String[]{"#7CB342", "#8BC34A", "#689F38", "#9CCC65"};
+        leafSize = 0.6f;
+        leavesPerNode = 11;
+        maxVisibleLeaves = 22;
+        canopyY = 0;
+        canopyRadius = 30;
+    }
+
+    @Override
+    protected void placeLeaf(Leaf l, int i, int want) {
+        // fan along the ground from the centre out, each blade leaning away.
+        double t = want < 2 ? 0.5 : i / (double) (want - 1);
+        double x = (t - 0.5) * canopyRadius * 2;
+        l.setLayoutX(x);
+        l.setLayoutY(2);
+        l.setRotate(x * 1.15 + ((i * 37) % 13) - 6);
     }
 
     @Override
@@ -34,6 +54,5 @@ public class Grass extends Plant {
 
     @Override
     public void render() {
-        getChildren().add(shape(Shapes.GRASS, "#7CB342", "#558B2F"));
     }
 }

@@ -23,8 +23,8 @@ public class Bamboo extends Plant {
         canopyRadius = 18;
         leafTones = new String[]{"#8BC34A", "#9CCC65", "#7CB342"};
         leafSize = 0.5f;
-        leavesPerNode = 400;
-        maxVisibleLeaves = 10;
+        leavesPerNode = 90;
+        maxVisibleLeaves = 26;
     }
 
     @Override

@@ -23,8 +23,9 @@ public class CherryBlossom extends Plant {
         canopyY = -128;
         canopyRadius = 42;
         leafTones = new String[]{"#F48FB1", "#FCE4EC", "#F06292"};
-        leafSize = 0.34f;
-        leavesPerNode = 90;
+        leafSize = 0.38f;
+        leavesPerNode = 12;
+        maxVisibleLeaves = 120;
     }
 
     @Override

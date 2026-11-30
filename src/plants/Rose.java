@@ -24,8 +24,8 @@ public class Rose extends Plant {
         canopyY = -46;
         canopyRadius = 15;
         leafSize = 0.5f;
-        leavesPerNode = 180;
-        maxVisibleLeaves = 6;
+        leavesPerNode = 60;
+        maxVisibleLeaves = 14;
     }
 
     @Override
