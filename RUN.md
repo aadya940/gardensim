@@ -103,5 +103,4 @@ day and the day/night phase without threading it through every call.
 
 - sensors
 - insecticide spraying
-- logging system (in-memory, single append on exit — see notes in `Main.java`)
 - `Main.java` is still an empty stub; `GardenApp` is the real entry point
