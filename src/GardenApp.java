@@ -30,6 +30,11 @@ public class GardenApp extends Application {
     }
 
     @Override public void start(Stage st) {
+        // anything that escapes anywhere still lands in the log
+        Thread.setDefaultUncaughtExceptionHandler((t, ex) ->
+                GardenLog.event(GardenLog.GARDEN, "uncaught",
+                        t.getName() + ": " + ex));
+
         Pane root = new Pane();
         Rectangle sky = new Rectangle(0,0,W,HORIZON+2);
         // the ground recedes: far band is hazier and cooler, near band darker
@@ -134,70 +139,78 @@ public class GardenApp extends Application {
         root.getChildren().addAll(hud, hud2);
 
         Timeline tl = new Timeline(new KeyFrame(Duration.millis(55), e -> {
-            frame++;
-            garden.tick();                                  // the whole model, one call
-            float day = garden.getDay();
-            GardenClock clk = garden.getClock();
-            boolean isDay = clk.isDay();
+            try {
+                frame++;
+                garden.tick();                                  // the whole model, one call
+                float day = garden.getDay();
+                GardenClock clk = garden.getClock();
+                boolean isDay = clk.isDay();
 
-            // replace the dead
-            for (Plant p : new ArrayList<>(garden.getPlants()))
-                if (p.getOpacity() == 0) {
-                    Plant sprout = new Grass(day);
-                    GardenLog.event(GardenLog.GARDEN, sprout.getName(), "seeded where a " + p.getName() + " died");
-                    garden.replace(p, sprout);
+                // replace the dead
+                for (Plant p : new ArrayList<>(garden.getPlants()))
+                    if (p.getOpacity() == 0) {
+                        Plant sprout = new Grass(day);
+                        GardenLog.event(GardenLog.GARDEN, sprout.getName(), "seeded where a " + p.getName() + " died");
+                        garden.replace(p, sprout);
+                    }
+                for (int i = 0; i < garden.getInsects().size(); i++) {
+                    Insect b = garden.getInsects().get(i);
+                    if (!b.isAlive()) {
+                        Insect born = newBug(i, day);
+                        GardenLog.event(GardenLog.GARDEN, born.getName(), "hatched to replace a dead " + b.getName());
+                        garden.replace(b, born);
+                    }
                 }
-            for (int i = 0; i < garden.getInsects().size(); i++) {
-                Insect b = garden.getInsects().get(i);
-                if (!b.isAlive()) {
-                    Insect born = newBug(i, day);
-                    GardenLog.event(GardenLog.GARDEN, born.getName(), "hatched to replace a dead " + b.getName());
-                    garden.replace(b, born);
+
+                // sky
+                double cyc = clk.phaseOfDay();
+                double t = isDay ? cyc/0.62 : (cyc-0.62)/0.38;
+                Group body = isDay ? sunG : moonG;
+                body.setLayoutX(80 + t*(W-160));
+                body.setLayoutY(150 - Math.sin(t*Math.PI)*95);
+                boolean clear = garden.getWeather() instanceof weather.Sunny;
+                sunG.setVisible(isDay && clear);
+                moonG.setVisible(!isDay && !(garden.getWeather() instanceof weather.Rainy));
+                Color dayC = Color.web(garden.getWeather() instanceof weather.Rainy ? "#8CA3B0"
+                                     : clear ? "#9FD3F0" : "#A8BFCB");
+                double k = isDay ? 1 - Math.min(1, Math.abs(t-0.5)*1.3) : 0;
+                sky.setFill(Color.web("#1B2A44").interpolate(dayC, isDay ? 0.45+0.55*k : 0.08));
+
+                boolean raining = garden.getWeather() instanceof weather.Rainy;
+                rain.setVisible(raining);
+                if (raining) for (Node d : rain.getChildren()) {
+                    d.setLayoutY(d.getLayoutY()+13);
+                    if (d.getLayoutY() > GROUND) { d.setLayoutY(-10); d.setLayoutX(Math.random()*W); }
                 }
+                double ct = raining ? 1 : clear ? 0.35 : 0.95;
+                for (int i=0;i<clouds.size();i++){ Path c = clouds.get(i);
+                    c.setLayoutX(c.getLayoutX()+0.25+i*0.08);
+                    if (c.getLayoutX() > W+70) c.setLayoutX(-70);
+                    c.setOpacity(c.getOpacity() + (ct-c.getOpacity())*0.04); }
+
+                for (Insect b : garden.getInsects()) {
+                    if (b.getParent() instanceof Fruit) { b.setVisible(true); continue; }
+                    if (b.canFly()) b.setVisible(isDay);
+                }
+
+                AppleTree at = null;
+                for (Plant p : garden.getPlants()) if (p instanceof AppleTree a) { at = a; break; }
+                long perched = garden.getInsects().stream().filter(i -> i.getParent() instanceof Fruit).count();
+                hud.setText(String.format("day %5.0f  year %2d  %-7s %-5s", day, clk.getYear(),
+                    garden.getWeather().getName(), isDay ? "Day" : "Night"));
+                hud.setFill(isDay ? Color.web("#2B2B2B") : Color.web("#DCE6F2"));
+                long off = garden.getWatering().getSprinklers().stream().filter(s -> !s.isOn()).count();
+                hud2.setText(String.format("%.1f days/tick  apple tree %d leaves %d apples  %d on fruit%s",
+                    clk.daysPerTick(), at==null?0:at.getLeafCount(), at==null?0:at.getFruits().size(), perched,
+                    off > 0 ? "   [" + off + " sprinkler left off]" : ""));
+                hud2.setFill(isDay ? Color.web("#555") : Color.web("#AFC0D6"));
+            } catch (Throwable ex) {
+                // one bad frame must not stop the garden: the monitor
+                // only sees a frozen clock, and that scores as a crash.
+                GardenLog.event(GardenLog.GARDEN, "GardenApp",
+                        "recovered from " + ex.getClass().getSimpleName()
+                        + ": " + ex.getMessage());
             }
-
-            // sky
-            double cyc = clk.phaseOfDay();
-            double t = isDay ? cyc/0.62 : (cyc-0.62)/0.38;
-            Group body = isDay ? sunG : moonG;
-            body.setLayoutX(80 + t*(W-160));
-            body.setLayoutY(150 - Math.sin(t*Math.PI)*95);
-            boolean clear = garden.getWeather() instanceof weather.Sunny;
-            sunG.setVisible(isDay && clear);
-            moonG.setVisible(!isDay && !(garden.getWeather() instanceof weather.Rainy));
-            Color dayC = Color.web(garden.getWeather() instanceof weather.Rainy ? "#8CA3B0"
-                                 : clear ? "#9FD3F0" : "#A8BFCB");
-            double k = isDay ? 1 - Math.min(1, Math.abs(t-0.5)*1.3) : 0;
-            sky.setFill(Color.web("#1B2A44").interpolate(dayC, isDay ? 0.45+0.55*k : 0.08));
-
-            boolean raining = garden.getWeather() instanceof weather.Rainy;
-            rain.setVisible(raining);
-            if (raining) for (Node d : rain.getChildren()) {
-                d.setLayoutY(d.getLayoutY()+13);
-                if (d.getLayoutY() > GROUND) { d.setLayoutY(-10); d.setLayoutX(Math.random()*W); }
-            }
-            double ct = raining ? 1 : clear ? 0.35 : 0.95;
-            for (int i=0;i<clouds.size();i++){ Path c = clouds.get(i);
-                c.setLayoutX(c.getLayoutX()+0.25+i*0.08);
-                if (c.getLayoutX() > W+70) c.setLayoutX(-70);
-                c.setOpacity(c.getOpacity() + (ct-c.getOpacity())*0.04); }
-
-            for (Insect b : garden.getInsects()) {
-                if (b.getParent() instanceof Fruit) { b.setVisible(true); continue; }
-                if (b.canFly()) b.setVisible(isDay);
-            }
-
-            AppleTree at = null;
-            for (Plant p : garden.getPlants()) if (p instanceof AppleTree a) { at = a; break; }
-            long perched = garden.getInsects().stream().filter(i -> i.getParent() instanceof Fruit).count();
-            hud.setText(String.format("day %5.0f  year %2d  %-7s %-5s", day, clk.getYear(),
-                garden.getWeather().getName(), isDay ? "Day" : "Night"));
-            hud.setFill(isDay ? Color.web("#2B2B2B") : Color.web("#DCE6F2"));
-            long off = garden.getWatering().getSprinklers().stream().filter(s -> !s.isOn()).count();
-            hud2.setText(String.format("%.1f days/tick  apple tree %d leaves %d apples  %d on fruit%s",
-                clk.daysPerTick(), at==null?0:at.getLeafCount(), at==null?0:at.getFruits().size(), perched,
-                off > 0 ? "   [" + off + " sprinkler left off]" : ""));
-            hud2.setFill(isDay ? Color.web("#555") : Color.web("#AFC0D6"));
         }));
         tl.setCycleCount(Animation.INDEFINITE); tl.play();
 

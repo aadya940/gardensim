@@ -24,7 +24,8 @@ public class Garden extends GardenSimBase {
     private float weatherChange = 0.07f;
     private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
     private float sprinklerFixed = 0.3f;
-    private float groundSpan = 170;   // pixels between horizon and front edge     // chance someone notices
+    private float groundSpan = 170;
+    private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();   // pixels between horizon and front edge     // chance someone notices
 
     public Garden(long seed) {
         this.name = "Garden";
@@ -70,7 +71,12 @@ public class Garden extends GardenSimBase {
 
     public void tick() {
         clock.tick();
-        update(clock.getDay());
+        try {
+            update(clock.getDay());
+        } catch (Throwable ex) {
+            GardenLog.event(GardenLog.GARDEN, "Garden",
+                    "day failed, skipped: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
+        }
     }
 
     @Override
@@ -99,18 +105,39 @@ public class Garden extends GardenSimBase {
         }
 
         for (Plant p : plants) {
-            weather.apply(p, currentDay);
-            p.update(currentDay);
+            try {
+                weather.apply(p, currentDay);
+                p.update(currentDay);
+            } catch (Throwable ex) {
+                // one sick plant must not stop the rest of the garden updating
+                fault(p.getName(), ex);
+            }
         }
 
         for (Insect i : insects) {
-            if (i.getTarget() == null || i.getTarget().getOpacity() == 0) {
-                i.setTarget(rnd.pickTargetFor(i, plants));
+            try {
+                if (i.getTarget() == null || i.getTarget().getOpacity() == 0) {
+                    i.setTarget(rnd.pickTargetFor(i, plants));
+                }
+                if (i.move(i.getTarget(), currentDay)) {
+                    i.setTarget(rnd.pickTargetFor(i, plants));
+                }
+                i.update(currentDay);
+            } catch (Throwable ex) {
+                fault(i.getName(), ex);
             }
-            if (i.move(i.getTarget(), currentDay)) {
-                i.setTarget(rnd.pickTargetFor(i, plants));
-            }
-            i.update(currentDay);
+        }
+    }
+
+    private void fault(String actor, Throwable ex) {
+        // a permanently broken object would otherwise write a line a day.
+        // report the first, then thin out.
+        String key = actor + "/" + ex.getClass().getSimpleName();
+        int n = faults.merge(key, 1, Integer::sum);
+        if (n == 1 || n % 100 == 0) {
+            GardenLog.event(GardenLog.GARDEN, actor,
+                    "update failed, skipped: " + ex.getClass().getSimpleName()
+                    + (n == 1 ? "" : " (" + n + " times)"));
         }
     }
 
