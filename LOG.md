@@ -67,9 +67,10 @@ quiet stretch is still accounted for. A gap in `WATER` lines therefore means
 
 ## Durability
 
-Lines are buffered and appended in blocks of 400. The buffer is also
-flushed when the window is closed and by a shutdown hook, so a run that is
-killed rather than closed still leaves a complete log.
+The file is held open in append mode and each line is written as it
+happens, so nothing is kept in memory waiting to be saved. The stream is
+flushed every 200 lines, when the window is closed, and by a shutdown hook,
+so a run that is killed rather than closed still leaves a complete log.
 
 If a log write fails the error goes to stderr and the simulation keeps
 running: the garden is never taken down by its own logging.

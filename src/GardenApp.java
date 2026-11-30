@@ -204,7 +204,7 @@ public class GardenApp extends Application {
         Scene sc = new Scene(root, W, H, Color.web("#9FD3F0"));
         st.setOnCloseRequest(e -> {
             GardenLog.event(GardenLog.GARDEN, "Garden", "simulation stopped");
-            GardenLog.flush();
+            GardenLog.close();
         });
         st.setTitle("gardensim"); st.setScene(sc); st.setResizable(false); st.show();
     }
