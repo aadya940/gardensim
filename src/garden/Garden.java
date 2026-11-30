@@ -23,9 +23,9 @@ public class Garden extends GardenSimBase {
     private Weather weather = new Sunny();
     private float weatherChange = 0.07f;
     private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
-    private float sprinklerFixed = 0.3f;
-    private float groundSpan = 170;
-    private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();   // pixels between horizon and front edge     // chance someone notices
+    private float sprinklerFixed = 0.3f;     // chance someone notices
+    private float groundSpan = 170;          // pixels between horizon and front edge
+    private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();
 
     public Garden(long seed) {
         this.name = "Garden";
