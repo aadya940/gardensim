@@ -39,7 +39,8 @@ Run:
 `Preview` is the other entry point. It draws a single object, scaled up, so
 you can check its shape. Change the `subject` line to view something else.
 
-Documents: `DESIGN.md` for the class plan, `LOG.md` for the log format.
+Documents: `DESIGN.md` for the class plan, `UML.md` for the diagrams,
+`LOG.md` for the log format.
 
 ## Layout
 
