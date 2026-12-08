@@ -103,13 +103,13 @@ public abstract class Plant extends GardenSimBase {
 
         water -= waterRequirement * dt;
         if (water < 0) {
-            thirst = 12 * dt;
+            thirst = 12 * dt / hardiness;
             water = 0;
         }
 
         float off = temperature < minTemp ? minTemp - temperature
                   : temperature > maxTemp ? temperature - maxTemp : 0;
-        heat = off * 0.6f * dt;
+        heat = off * 0.6f * dt / hardiness;
 
         infested.values().removeIf(v -> v[0] <= day);
         for (float[] v : infested.values()) pests += 9 * v[1] * dt / hardiness;
@@ -128,7 +128,7 @@ public abstract class Plant extends GardenSimBase {
     }
 
     public float capacity() {
-        return waterRequirement * waterTolerance;
+        return waterRequirement * waterTolerance * hardiness;
     }
 
     public void addWater(float amount) {

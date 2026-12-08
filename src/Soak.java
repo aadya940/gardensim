@@ -30,6 +30,7 @@ public class Soak {
       g.release(b);
     }
     g.setPestChance(Float.parseFloat(System.getProperty("pests", "0.008")));
+    g.getPestControl().setSprayRate(Float.parseFloat(System.getProperty("spray", "0.5")));
     g.startLog();
 
     long t0=System.currentTimeMillis();

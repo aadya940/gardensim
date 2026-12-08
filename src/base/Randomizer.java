@@ -49,6 +49,14 @@ public class Randomizer {
         }
     }
 
+    public List<Plant> pickPestTargets(String pest, List<Plant> plants, float share) {
+        List<Plant> open = new ArrayList<>();
+        for (Plant p : plants) if (p.alive && p.getParasites().contains(pest)) open.add(p);
+        java.util.Collections.shuffle(open, rand);
+        int n = open.isEmpty() ? 0 : Math.max(1, Math.round(open.size() * share));
+        return open.subList(0, n);
+    }
+
     public Plant pickTargetFor(Insect insect, List<Plant> plants) {
         List<Plant> living = new ArrayList<>();
         List<Plant> preferred = new ArrayList<>();

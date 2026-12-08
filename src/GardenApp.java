@@ -149,7 +149,7 @@ public class GardenApp extends Application {
         garden.getClock().setCurve(0.9f);
         garden.getClock().setMaxSpeed(3.5f);
         garden.getClock().setDayLength(22f);
-        garden.setWeatherChange(0.07f);
+        garden.setWeatherChange(0.3f);
 
         List<Group> sprinklerJets = new ArrayList<>();
         List<Path> sprinklerHeads = new ArrayList<>();

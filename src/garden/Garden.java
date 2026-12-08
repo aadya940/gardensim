@@ -34,6 +34,7 @@ public class Garden extends GardenSimBase {
     private float sproutChance = 0.15f;
     private boolean reseeding = true;
     private float pestChance = 0.008f;
+    private float pestSpread = 0.25f;
     private float tempShift = 0;
     private float rainToday = 0;
     private Float tempToday = null;
@@ -264,7 +265,7 @@ public class Garden extends GardenSimBase {
 
     public int releasePest(String pest, float days) {
         int hit = 0;
-        for (Plant p : plants) if (p.infest(pest, simulatedTo, days)) hit++;
+        for (Plant p : rnd.pickPestTargets(pest, plants, pestSpread)) if (p.infest(pest, simulatedTo, days)) hit++;
         GardenLog.event(GardenLog.PEST, pest, "outbreak, " + hit + " plants infested for " + (int) days + " days");
         return hit;
     }
