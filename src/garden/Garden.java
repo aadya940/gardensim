@@ -1,6 +1,7 @@
 package garden;
 
 import base.*;
+import pestcontrol.PestControl;
 import watering.Sprinkler;
 import watering.WateringSystem;
 import weather.Cloudy;
@@ -15,6 +16,7 @@ public class Garden extends GardenSimBase {
     private final GardenClock clock = new GardenClock();
     private final Randomizer rnd;
     private final WateringSystem watering = new WateringSystem();
+    private final PestControl pestControl = new PestControl();
 
     private final List<Plant> plants = new ArrayList<>();
     private final List<Insect> insects = new ArrayList<>();
@@ -31,7 +33,7 @@ public class Garden extends GardenSimBase {
     private float soil = 1f;                 // 0 dry to 1 soaked, rises when wet, dries over days
     private float lastSoilDay = -1;
     private float sproutChance = 0.15f;      // per day, for each empty spot in moist soil
-    private float pestChance = 0.005f;       // per day, an outbreak of a random pest
+    private float pestChance = 0.02f;        // per day, an outbreak of a random pest
     private float tempShift = 0;             // F added to the weather's own temperature
     private static final List<String> PESTS = List.of("Termite", "Locust");
     private float simulatedTo = 0;           // the day update() has been run up to
@@ -134,6 +136,10 @@ public class Garden extends GardenSimBase {
 
         if (rnd.chance(1f - (float) Math.pow(1 - pestChance, dt))) {
             releasePest(PESTS.get(Math.min(PESTS.size() - 1, (int) (rnd.nextFloat() * PESTS.size()))), 12);
+        }
+
+        if (rnd.chance(1f - (float) Math.pow(1 - pestControl.getSprayRate(), dt))) {
+            pestControl.spray(plants);
         }
 
         float fahrenheit = weather.getTemperature() * 9 / 5 + 32 + tempShift;
@@ -242,6 +248,8 @@ public class Garden extends GardenSimBase {
     public Randomizer getRandomizer() { return rnd; }
 
     public WateringSystem getWatering() { return watering; }
+
+    public PestControl getPestControl() { return pestControl; }
 
     public Weather getWeather() { return weather; }
 

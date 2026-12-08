@@ -38,7 +38,7 @@ public class Soak {
       b.setLayoutY(b.canFly() ? -150 : -7);
       g.release(b);
     }
-    g.setPestChance(Float.parseFloat(System.getProperty("pests", "0.005")));
+    g.setPestChance(Float.parseFloat(System.getProperty("pests", "0.02")));
     g.startLog();
 
     long t0=System.currentTimeMillis();

@@ -61,6 +61,9 @@ public class GardenApp extends Application {
         HBox pests = knob("Pests", 0, 100, garden.getPestChance() * 1000,
                 v -> String.format("%.0f%%", v), v -> garden.setPestChance((float) v / 1000));
 
+        HBox spray = knob("Spraying", 0, 100, garden.getPestControl().getSprayRate() * 100,
+                v -> String.format("%.0f%%", v), v -> garden.getPestControl().setSprayRate((float) v / 100));
+
         javafx.scene.control.ComboBox<String> which =
                 new javafx.scene.control.ComboBox<>(javafx.collections.FXCollections.observableArrayList(garden.getPests()));
         which.getSelectionModel().selectFirst();
@@ -75,7 +78,7 @@ public class GardenApp extends Application {
 
         // wraps onto a second row when the window is narrow
         javafx.scene.layout.FlowPane bar = new javafx.scene.layout.FlowPane(22, 8,
-                pause, speed, water, rain, temp, pests, outbreak);
+                pause, speed, water, rain, temp, pests, spray, outbreak);
         bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         bar.setPadding(new javafx.geometry.Insets(8, 14, 8, 14));
         bar.setStyle("-fx-background-color: #10141A;");

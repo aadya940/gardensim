@@ -157,7 +157,8 @@ public abstract class Plant extends GardenSimBase {
     /// It clears by itself after the given number of days.
     public boolean infest(String pest, float day, float days) {
         if (!alive || !parasites.contains(pest)) return false;
-        infested.merge(pest, day + days, Math::max);
+        // already there: a second outbreak of the same pest does not restart its clock
+        infested.putIfAbsent(pest, day + days);
         return true;
     }
 

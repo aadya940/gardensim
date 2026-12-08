@@ -34,7 +34,7 @@ history of the garden.
 | `WATER`   | sprinklers switched on, left off, and watering coverage |
 | `GROWTH`  | a plant reached a milestone, e.g. matured into a tree |
 | `FRUIT`   | fruit ripened or was eaten |
-| `PEST`    | an insect fed, pollinated, survived a spray or was killed by one |
+| `PEST`    | an insect fed or pollinated; a termite or locust outbreak, and how many plants it reached; pest control spraying infested plants |
 | `DEATH`   | a plant or insect died, with the age and condition that caused it |
 | `TENDING` | a gardener acted: harvested, pruned, sprayed |
 

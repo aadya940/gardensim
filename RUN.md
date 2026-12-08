@@ -26,7 +26,8 @@ does not apply.
     FX=$(ls ~/.m2/repository/org/openjfx/javafx-{controls,graphics,base}/25.0.5.1/*.jar | tr '\n' ':')
 
     javac -d out -cp "$FX" src/*.java src/base/*.java src/plants/*.java \
-      src/insects/*.java src/watering/*.java src/weather/*.java src/garden/*.java
+      src/insects/*.java src/watering/*.java src/weather/*.java src/garden/*.java \
+      src/pestcontrol/*.java
 
     java -cp "out:$FX" Main
 
@@ -60,6 +61,7 @@ Documents: `DESIGN.md` for the class plan, `UML.md` for the diagrams,
     plants/    Grass Cactus Rose CherryBlossom AppleTree Bamboo
     insects/   Bee Beetle Caterpillar
     watering/  Sprinkler WateringSystem
+    pestcontrol/ PestControl
     weather/   Sunny Rainy Cloudy
     garden/    Garden   <- container + tick order
     GardenApp  the scene: sky, weather visuals, insect movement, HUD
@@ -116,7 +118,6 @@ day and the day/night phase without threading it through every call.
 ## Still to do
 
 - sensors
-- insecticide spraying
 
 ### Grading API (not started)
 
@@ -165,5 +166,4 @@ What the model has for this now:
 
 Still missing:
 
-- a pest control module that decides when to call `treat()`
 - the `GardenSimulationAPI` class itself, the config file, and `log.txt`
