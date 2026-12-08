@@ -38,6 +38,9 @@ public abstract class Plant extends GardenSimBase {
     protected float waterTolerance; // Days without water
     protected boolean alive=true;
     protected float diedOn = -1;
+    // scale about (0,0), the point where the plant meets the ground. setScaleX
+    // scales about the centre instead, which lifted young plants off the ground.
+    private final javafx.scene.transform.Scale growth = new javafx.scene.transform.Scale(1, 1, 0, 0);
     protected int fruitCount;
     protected int leafCount;
     protected float leafFruitGrowthGradient; // will be implemented in subclasses grow()
@@ -46,6 +49,7 @@ public abstract class Plant extends GardenSimBase {
         // constructor.
         this.plantedDay = plantedDay;
         this.lastWateredDay = plantedDay;
+        getTransforms().add(growth);
     }
 
     public String getName() {
@@ -92,8 +96,8 @@ public abstract class Plant extends GardenSimBase {
 
     public void refresh() {
         float s = (0.10f + 0.90f * maturity()) * depthScale;
-        setScaleX(s);
-        setScaleY(s);
+        growth.setX(s);
+        growth.setY(s);
 
         refreshLeaves();
         refreshFruit();
@@ -164,6 +168,10 @@ public abstract class Plant extends GardenSimBase {
 
     public List<Fruit> getFruits() {
         return fruits;
+    }
+
+    public double getGrowthScale() {
+        return growth.getX();
     }
 
     public boolean isAlive() {

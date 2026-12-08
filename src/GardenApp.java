@@ -177,7 +177,7 @@ public class GardenApp extends Application {
             garden.install(s, sprinklerX[i]);
             double sz = sprinklerZ[i];
             s.setLayoutY(-(1-sz)*(GROUND-HORIZON));
-            s.setScaleX(sz); s.setScaleY(sz);
+            s.getTransforms().add(new javafx.scene.transform.Scale(sz, sz, 0, 0));   // pivot on its foot
             sprinklerJets.add(jets);
             sprinklerHeads.add(h);
         }

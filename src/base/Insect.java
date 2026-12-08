@@ -63,7 +63,7 @@ public abstract class Insect extends GardenSimBase {
 
         double lane = tgt.getLayoutY();
         double tx = tgt.getLayoutX();
-        double ty = fly ? lane - 110 * tgt.getScaleY() : lane - 5;
+        double ty = fly ? lane - 110 * tgt.getGrowthScale() : lane - 5;
         double dx = tx - getLayoutX(), dy = ty - getLayoutY();
         // move by elapsed days, not per call: at a fast clock a caterpillar
         // only gets a handful of calls in its 20 day life and would never
