@@ -212,7 +212,7 @@ public class GardenApp extends Application {
 
                 for (int i = 0; i < garden.getInsects().size(); i++) {
                     Insect b = garden.getInsects().get(i);
-                    if (!b.isAlive()) {
+                    if (!b.isAlive() && garden.hasLivingPlants()) {   // nothing hatches with nothing to eat
                         Insect born = newBug(i, day);
                         GardenLog.tally(GardenLog.GARDEN, born.getName(), "hatched to replace one that died");
                         garden.replace(b, born);

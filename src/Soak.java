@@ -56,7 +56,7 @@ public class Soak {
       g.reseed();
       for (int i=0;i<g.getInsects().size();i++){
         Insect b=g.getInsects().get(i);
-        if (!b.isAlive()){
+        if (!b.isAlive() && g.hasLivingPlants()){
           Insect born = i%3==0? new Bee(day) : i%3==1? new Beetle(day) : new Caterpillar(day);
           born.render();
           born.setLayoutX(b.getLayoutX());

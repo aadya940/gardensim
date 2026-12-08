@@ -241,6 +241,11 @@ public class Garden extends GardenSimBase {
     /// Seeds only take in ground that has had water in the last few days.
     /// With no sprinklers and no rain, dead plants are not replaced, so the
     /// garden really does die rather than cycling through seedlings forever.
+    public boolean hasLivingPlants() {
+        for (Plant p : plants) if (p.isAlive()) return true;
+        return false;
+    }
+
     public boolean groundIsMoist() {
         return clock.getDay() - lastWet <= 3;
     }

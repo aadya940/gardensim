@@ -38,6 +38,8 @@ public abstract class Insect extends GardenSimBase {
     protected float speed = 1.5f;
     protected double vx = 1, vy = 0;
     private float lastMoved = -1;
+    private boolean wandering;
+    private double homeX, homeY, wanderX, wanderY;
 
     public void setRandomizer(Randomizer r) { this.rnd = r; }
 
@@ -49,8 +51,13 @@ public abstract class Insect extends GardenSimBase {
 
     public boolean move(Plant tgt, float currentDay) {
         // returns true once it has arrived and fed, so the caller re-targets.
-        if (!alive || tgt == null) return false;
+        if (!alive) return false;
         if (getParent() instanceof Fruit) return false;   // perched, fruit owns it
+        if (tgt == null) {
+            wander(currentDay);
+            return false;
+        }
+        wandering = false;
 
         depth += (tgt.getDepthScale() - depth) * 0.035f;
 
@@ -89,6 +96,36 @@ public abstract class Insect extends GardenSimBase {
         if (n > 0) { vx /= n; vy /= n; }
         setLayoutX(getLayoutX() + vx * spd);
         setLayoutY(getLayoutY() + vy * spd);
+    }
+
+    /// Nothing alive to feed on: drift around where it was, searching,
+    /// rather than freezing in place. Uses the species' own step(), so a bee
+    /// still hops and a caterpillar still crawls.
+    protected void wander(float currentDay) {
+        float dt = lastMoved < 0 ? 1 : Math.clamp(currentDay - lastMoved, 0.2f, 6f);
+        lastMoved = currentDay;
+        if (!wandering) {
+            wandering = true;
+            homeX = getLayoutX();
+            homeY = getLayoutY();
+            pickWanderPoint();
+        }
+        double dx = wanderX - getLayoutX(), dy = wanderY - getLayoutY();
+        double dist = Math.hypot(dx, dy);
+        double spd = speed * (0.45 + 0.55 * depth) * dt * 0.6;   // slower when searching
+        if (dist <= spd * 2) {
+            pickWanderPoint();
+            return;
+        }
+        step(dx, dy, dist, spd, wanderY);
+        double s = baseScale * depth;
+        setScaleX(vx >= 0 ? s : -s);
+        setScaleY(s);
+    }
+
+    private void pickWanderPoint() {
+        wanderX = homeX + rand(-200f, 200f);
+        wanderY = fly ? homeY + rand(-50f, 30f) : homeY;
     }
 
     protected float rand(float lo, float hi) {
