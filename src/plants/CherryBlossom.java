@@ -16,7 +16,7 @@ public class CherryBlossom extends Plant {
         hasFruit = false;
         maxAge = 10950;
         growthRate = 0.5f;
-        waterTolerance = 7;
+        waterTolerance = 20;
         becomesTree = true;
         plantToTreeTransition = 1095;
         leafFruitGrowthGradient = 0;

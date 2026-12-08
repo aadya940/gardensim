@@ -1,6 +1,5 @@
 import base.*; import plants.*; import insects.*; import watering.Sprinkler;
 import garden.Garden;
-import javafx.application.*; import javafx.stage.Stage;
 import java.nio.file.*; import java.util.*;
 
 /// Headless soak test: the same garden as GardenApp with no window, so a
@@ -10,8 +9,10 @@ import java.nio.file.*; import java.util.*;
 ///
 /// Reports how far it got, which species are still alive, scene node count,
 /// heap after a forced collection, and how many log lines it wrote.
-public class Soak extends Application {
-  @Override public void start(Stage st) throws Exception {
+public class Soak {
+  // plain main, no JavaFX toolkit: the model runs without one, so this
+  // starts with nothing but the jars on the classpath.
+  public static void main(String[] a) throws Exception {
     int ticks = Integer.getInteger("ticks", 0);
     int days  = Integer.getInteger("days", 0);
     Path f = Path.of("soak-log.txt"); Files.deleteIfExists(f); GardenLog.setFile(f);
@@ -52,9 +53,7 @@ public class Soak extends Application {
       t++;
       g.tick();
       float day=g.getDay();
-      for (Plant p : new ArrayList<>(g.getPlants()))
-        if (p.getOpacity()==0) { Plant s2=p.seed(day);
-          GardenLog.tally(GardenLog.GARDEN, s2.getName(), "reseeded where one died"); g.replace(p,s2); }
+      g.reseed();
       for (int i=0;i<g.getInsects().size();i++){
         Insect b=g.getInsects().get(i);
         if (!b.isAlive()){
@@ -86,11 +85,9 @@ public class Soak extends Application {
     System.out.printf("plants %d, insects alive %d, scene nodes %d%n",
         g.getPlants().size(), g.getInsects().stream().filter(Insect::isAlive).count(), nodes);
     System.out.printf("heap %d MB -> %d MB    log lines %d%n", memStart, mem, GardenLog.count());
-    Platform.exit();
   }
   static int count(javafx.scene.Parent p){ int n=1;
     for (javafx.scene.Node c : p.getChildrenUnmodifiable())
       n += (c instanceof javafx.scene.Parent q) ? count(q) : 1;
     return n; }
-  public static void main(String[] a){launch(a);}
 }

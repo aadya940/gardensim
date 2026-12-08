@@ -20,7 +20,7 @@ public class Garden extends GardenSimBase {
     private final List<Insect> insects = new ArrayList<>();
     private final List<Weather> climate = List.of(new Sunny(), new Rainy(), new Cloudy());
 
-    private Weather weather = new Sunny();
+    private Weather weather = climate.get(0);
     private float weatherChange = 0.07f;
     private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
     private float sprinklerFixed = 0.3f;     // chance someone notices
@@ -30,6 +30,7 @@ public class Garden extends GardenSimBase {
     private boolean rerollWeather = false;   // set when the rain knob moves, so it acts the next day
     private float lastWet = 0;               // last day the ground got water from either source
     private float simulatedTo = 0;           // the day update() has been run up to
+    private float germination = 10f;         // days a spot stays bare before a seed comes up
     private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();
 
     public Garden(long seed) {
@@ -152,8 +153,11 @@ public class Garden extends GardenSimBase {
         boolean reroll = rerollWeather || rnd.chance(weatherChange);
         rerollWeather = false;
         if (!reroll) return weather;
-        if (rnd.chance(rainChance)) return new Rainy();
-        return rnd.chance(0.5f) ? new Sunny() : new Cloudy();
+        // return the shared instances, so an unchanged pick compares equal and
+        // is not logged as a change
+        Weather sunny = climate.get(0), rainy = climate.get(1), cloudy = climate.get(2);
+        if (rnd.chance(rainChance)) return rainy;
+        return rnd.chance(0.5f) ? sunny : cloudy;
     }
 
     private void fault(String actor, Throwable ex) {
@@ -171,6 +175,24 @@ public class Garden extends GardenSimBase {
     public Plant targetFor(Insect i) {
         return rnd.pickTargetFor(i, plants);
     }
+
+    /// Replaces dead plants with a seedling of the same kind, but only once
+    /// the spot has been bare for a while and the ground is damp. Without the
+    /// wait, a plant dying of thirst was replaced on the same frame, the
+    /// seedling died the next, and the spot flashed between the two.
+    public void reseed() {
+        float day = clock.getDay();
+        if (!groundIsMoist()) return;
+        for (int i = 0; i < plants.size(); i++) {
+            Plant p = plants.get(i);
+            if (p.isAlive() || day - p.getDiedOn() < germination) continue;
+            Plant sprout = p.seed(day);
+            GardenLog.tally(GardenLog.GARDEN, sprout.getName(), "sprouted where one died");
+            replace(p, sprout);
+        }
+    }
+
+    public void setGermination(float days) { this.germination = Math.max(0, days); }
 
     public void replace(Plant dead, Plant sprout) {
         int i = plants.indexOf(dead);

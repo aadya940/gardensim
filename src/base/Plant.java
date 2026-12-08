@@ -37,6 +37,7 @@ public abstract class Plant extends GardenSimBase {
     protected float lastWateredDay;
     protected float waterTolerance; // Days without water
     protected boolean alive=true;
+    protected float diedOn = -1;
     protected int fruitCount;
     protected int leafCount;
     protected float leafFruitGrowthGradient; // will be implemented in subclasses grow()
@@ -165,6 +166,14 @@ public abstract class Plant extends GardenSimBase {
         return fruits;
     }
 
+    public boolean isAlive() {
+        return alive;
+    }
+
+    public float getDiedOn() {
+        return diedOn;
+    }
+
     public float getDepthScale() {
         return depthScale;
     }
@@ -221,6 +230,7 @@ public abstract class Plant extends GardenSimBase {
         // Make invisible, use opacity.
         // Same for all classes.
         alive = false;
+        diedOn = plantedDay + currAge;
         setOpacity(0);
         if (cause == null) {
             GardenLog.tally(GardenLog.DEATH, getName(), "died of old age at " + maxAge + " days");

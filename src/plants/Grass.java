@@ -14,7 +14,7 @@ public class Grass extends Plant {
         hasFruit = false;
         maxAge = 365;
         growthRate = 6.0f;
-        waterTolerance = 3;
+        waterTolerance = 12;
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;

@@ -15,7 +15,7 @@ public class Bamboo extends Plant {
         hasFruit = false;
         maxAge = 7300;
         growthRate = 4.0f;
-        waterTolerance = 5;
+        waterTolerance = 10;
         becomesTree = true;
         plantToTreeTransition = 120;
         leafFruitGrowthGradient = 0;

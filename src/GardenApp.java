@@ -208,13 +208,7 @@ public class GardenApp extends Application {
                 GardenClock clk = garden.getClock();
                 boolean isDay = clk.isDay();
 
-                // replace the dead
-                for (Plant p : new ArrayList<>(garden.getPlants()))
-                    if (p.getOpacity() == 0 && garden.groundIsMoist()) {
-                        Plant sprout = p.seed(day);
-                        GardenLog.tally(GardenLog.GARDEN, sprout.getName(), "reseeded where one died");
-                        garden.replace(p, sprout);
-                    }
+                garden.reseed();
 
                 for (int i = 0; i < garden.getInsects().size(); i++) {
                     Insect b = garden.getInsects().get(i);

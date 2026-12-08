@@ -13,7 +13,7 @@ public class Cactus extends Plant {
         hasFruit = false;
         maxAge = 7300;
         growthRate = 0.05f;
-        waterTolerance = 40;
+        waterTolerance = 60;
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;

@@ -20,7 +20,7 @@ public class AppleTree extends Plant {
         hasFruit = true;
         maxAge = 18250;
         growthRate = 0.4f;
-        waterTolerance = 10;
+        waterTolerance = 25;
         becomesTree = true;
         plantToTreeTransition = 1460;
         leafFruitGrowthGradient = 0.08f;

@@ -16,7 +16,7 @@ public class Rose extends Plant {
         hasFruit = false;
         maxAge = 2555;
         growthRate = 0.8f;
-        waterTolerance = 2;
+        waterTolerance = 10;
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;
