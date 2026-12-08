@@ -20,7 +20,7 @@ public class Rose extends Plant {
         waterRequirement = 10;
         minTemp = 40;
         maxTemp = 95;
-        parasites.addAll(java.util.List.of("Aphid", "Beetle"));
+        parasites.addAll(java.util.List.of("Locust"));
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;

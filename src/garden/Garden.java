@@ -31,6 +31,9 @@ public class Garden extends GardenSimBase {
     private float soil = 1f;                 // 0 dry to 1 soaked, rises when wet, dries over days
     private float lastSoilDay = -1;
     private float sproutChance = 0.15f;      // per day, for each empty spot in moist soil
+    private float pestChance = 0.005f;       // per day, an outbreak of a random pest
+    private float tempShift = 0;             // F added to the weather's own temperature
+    private static final List<String> PESTS = List.of("Termite", "Locust");
     private float simulatedTo = 0;           // the day update() has been run up to
     private float germination = 10f;         // days a spot stays bare before a seed comes up
     private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();
@@ -128,7 +131,11 @@ public class Garden extends GardenSimBase {
         lastSoilDay = currentDay;
         soil += ((wet ? 1f : 0f) - soil) * (1f - (float) Math.exp(-dt / 4f));
 
-        float fahrenheit = weather.getTemperature() * 9 / 5 + 32;
+        if (rnd.chance(1f - (float) Math.pow(1 - pestChance, dt))) {
+            releasePest(PESTS.get(Math.min(PESTS.size() - 1, (int) (rnd.nextFloat() * PESTS.size()))), 12);
+        }
+
+        float fahrenheit = weather.getTemperature() * 9 / 5 + 32 + tempShift;
         for (Plant p : plants) {
             try {
                 p.setTemperature(fahrenheit);
@@ -254,6 +261,32 @@ public class Garden extends GardenSimBase {
     /// Seeds only take in ground that has had water in the last few days.
     /// With no sprinklers and no rain, dead plants are not replaced, so the
     /// garden really does die rather than cycling through seedlings forever.
+    /// An outbreak: every plant vulnerable to this pest is infested for the
+    /// given number of days. The Pests slider, the Release button and the
+    /// grading API's parasite() all come through here.
+    public int releasePest(String pest, float days) {
+        int hit = 0;
+        for (Plant p : plants) if (p.infest(pest, clock.getDay(), days)) hit++;
+        GardenLog.event(GardenLog.PEST, pest, "outbreak, " + hit + " plants infested for " + (int) days + " days");
+        return hit;
+    }
+
+    public int countInfested() {
+        int n = 0;
+        for (Plant p : plants) if (p.isAlive() && p.isInfested()) n++;
+        return n;
+    }
+
+    public List<String> getPests() { return PESTS; }
+
+    public void setPestChance(float chance) { this.pestChance = Math.clamp(chance, 0f, 1f); }
+
+    public float getPestChance() { return pestChance; }
+
+    public void setTemperatureShift(float fahrenheit) { this.tempShift = fahrenheit; }
+
+    public float getTemperatureShift() { return tempShift; }
+
     public boolean hasLivingPlants() {
         for (Plant p : plants) if (p.isAlive()) return true;
         return false;

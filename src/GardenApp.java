@@ -54,7 +54,28 @@ public class GardenApp extends Application {
         HBox rain = knob("Rain", 0, 100, garden.getRainChance() * 100,
                 v -> String.format("%.0f%%", v), v -> garden.setRainChance((float) v / 100));
 
-        HBox bar = new HBox(22, pause, speed, water, rain);
+        // added to the weather's own temperature, so a heatwave or a frost on demand
+        HBox temp = knob("Temp", -40, 40, 0, v -> String.format("%+.0fF", v),
+                v -> garden.setTemperatureShift((float) v));
+        // how often an outbreak turns up by itself: 0 to 10% a day
+        HBox pests = knob("Pests", 0, 100, garden.getPestChance() * 1000,
+                v -> String.format("%.0f%%", v), v -> garden.setPestChance((float) v / 1000));
+
+        javafx.scene.control.ComboBox<String> which =
+                new javafx.scene.control.ComboBox<>(javafx.collections.FXCollections.observableArrayList(garden.getPests()));
+        which.getSelectionModel().selectFirst();
+        Button release = new Button("Release");
+        release.setOnAction(e -> {
+            String pest = which.getValue();
+            GardenLog.event(GardenLog.TENDING, "Gardener", "released " + pest);
+            garden.releasePest(pest, 12);
+        });
+        HBox outbreak = new HBox(6, which, release);
+        outbreak.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+        // wraps onto a second row when the window is narrow
+        javafx.scene.layout.FlowPane bar = new javafx.scene.layout.FlowPane(22, 8,
+                pause, speed, water, rain, temp, pests, outbreak);
         bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         bar.setPadding(new javafx.geometry.Insets(8, 14, 8, 14));
         bar.setStyle("-fx-background-color: #10141A;");
@@ -67,7 +88,7 @@ public class GardenApp extends Application {
         Label label = new Label(name);
         label.setTextFill(Color.web("#C8D0DA"));
         Slider slider = new Slider(min, max, start);
-        slider.setPrefWidth(150);
+        slider.setPrefWidth(120);
         Label value = new Label(show.apply(start));
         value.setTextFill(Color.web("#8FA8B8"));
         value.setMinWidth(42);
@@ -261,8 +282,10 @@ public class GardenApp extends Application {
                     garden.getWeather().getName(), isDay ? "Day" : "Night"));
                 hud.setFill(isDay ? Color.web("#2B2B2B") : Color.web("#DCE6F2"));
                 long off = garden.getWatering().getSprinklers().stream().filter(s -> !s.isOn()).count();
-                hud2.setText(String.format("%.1f days/tick  apple tree %d leaves %d apples  %d on fruit%s",
-                    clk.daysPerTick(), at==null?0:at.getLeafCount(), at==null?0:at.getFruits().size(), perched,
+                float tempF = garden.getWeather().getTemperature() * 9 / 5 + 32 + garden.getTemperatureShift();
+                long alive = garden.getPlants().stream().filter(Plant::isAlive).count();
+                hud2.setText(String.format("%.1f days/tick   %.0fF   %d plants alive   %d infested   soil %.0f%%%s",
+                    clk.daysPerTick(), tempF, alive, garden.countInfested(), garden.getSoilMoisture() * 100,
                     off > 0 ? "   [" + off + " sprinkler left off]" : ""));
                 hud2.setFill(isDay ? Color.web("#555") : Color.web("#AFC0D6"));
             } catch (Throwable ex) {
@@ -292,7 +315,7 @@ public class GardenApp extends Application {
         // controls sit outside the scaled garden, so they stay a normal size
         BorderPane shell = new BorderPane(holder);
         shell.setTop(controls(garden, tl));
-        Scene sc = new Scene(shell, W, H + 46, Color.web("#10141A"));
+        Scene sc = new Scene(shell, W, H + 84, Color.web("#10141A"));
         st.setOnCloseRequest(e -> {
             GardenLog.event(GardenLog.GARDEN, "Garden", "simulation stopped");
             GardenLog.close();

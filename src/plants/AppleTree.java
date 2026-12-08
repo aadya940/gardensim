@@ -24,7 +24,7 @@ public class AppleTree extends Plant {
         waterRequirement = 10;
         minTemp = 30;
         maxTemp = 95;
-        parasites.addAll(java.util.List.of("Beetle", "Caterpillar", "Aphid"));
+        parasites.addAll(java.util.List.of("Termite", "Locust"));
         becomesTree = true;
         plantToTreeTransition = 1460;
         leafFruitGrowthGradient = 0.08f;

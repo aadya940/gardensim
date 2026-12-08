@@ -17,7 +17,7 @@ public class Cactus extends Plant {
         waterRequirement = 1;
         minTemp = 45;
         maxTemp = 120;
-        parasites.addAll(java.util.List.of("Mealybug"));
+        parasites.addAll(java.util.List.of("Termite"));
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;

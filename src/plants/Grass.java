@@ -18,7 +18,7 @@ public class Grass extends Plant {
         waterRequirement = 4;
         minTemp = 35;
         maxTemp = 100;
-        parasites.addAll(java.util.List.of("Caterpillar", "Aphid"));
+        parasites.addAll(java.util.List.of("Locust"));
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;

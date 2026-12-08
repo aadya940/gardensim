@@ -19,7 +19,7 @@ public class Bamboo extends Plant {
         waterRequirement = 12;
         minTemp = 40;
         maxTemp = 105;
-        parasites.addAll(java.util.List.of("Caterpillar"));
+        parasites.addAll(java.util.List.of("Termite", "Locust"));
         becomesTree = true;
         plantToTreeTransition = 120;
         leafFruitGrowthGradient = 0;

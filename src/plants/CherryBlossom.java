@@ -20,7 +20,7 @@ public class CherryBlossom extends Plant {
         waterRequirement = 8;
         minTemp = 30;
         maxTemp = 90;
-        parasites.addAll(java.util.List.of("Aphid", "Caterpillar"));
+        parasites.addAll(java.util.List.of("Termite", "Locust"));
         becomesTree = true;
         plantToTreeTransition = 1095;
         leafFruitGrowthGradient = 0;
