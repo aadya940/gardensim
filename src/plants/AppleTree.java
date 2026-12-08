@@ -26,6 +26,7 @@ public class AppleTree extends Plant {
         maxTemp = 95;
         parasites.addAll(java.util.List.of("Termite", "Locust"));
         becomesTree = true;
+        prunable = true;
         plantToTreeTransition = 1460;
         leafFruitGrowthGradient = 0.08f;
         reduceLeavesOnPrune = 0.7f;

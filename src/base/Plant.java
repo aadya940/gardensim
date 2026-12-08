@@ -29,6 +29,7 @@ public abstract class Plant extends GardenSimBase {
     protected float growthRate;
     protected float currAge = 0;
     protected boolean becomesTree;
+    protected boolean prunable;
     protected int plantToTreeTransition;
     protected float reduceLeavesOnPrune = 0.4f;
     protected float plantedDay;
@@ -323,6 +324,26 @@ public abstract class Plant extends GardenSimBase {
     public abstract void convertToTree();
 
     public abstract Plant seed(float day);
+
+    public boolean prune(int n) {
+        if (!prunable || !alive) return false;
+        leafCount = Math.max(0, Math.min(leafCount, maxVisibleLeaves * leavesPerNode) - n);
+        refresh();
+        return true;
+    }
+
+    public int harvest(int n) {
+        if (!alive) return 0;
+        int take = Math.min(n, fruits.size());
+        for (int i = 0; i < take; i++) {
+            Fruit f = fruits.removeLast();
+            releasePerched(f);
+            getChildren().remove(f);
+        }
+        fruitCount = fruits.size();
+        if (take > 0) refresh();
+        return take;
+    }
 
     public void harvest() {
         GardenLog.event(GardenLog.TENDING, getName(), "harvested, " + fruits.size() + " fruit on the plant");

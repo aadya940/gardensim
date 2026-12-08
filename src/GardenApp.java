@@ -72,8 +72,21 @@ public class GardenApp extends Application {
         HBox outbreak = new HBox(6, which, release);
         outbreak.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
+        javafx.scene.control.TextField count = new javafx.scene.control.TextField("300");
+        count.setPrefWidth(60);
+        java.util.function.IntSupplier n = () -> {
+            try { return Math.max(0, Integer.parseInt(count.getText().trim())); }
+            catch (NumberFormatException ex) { return 0; }
+        };
+        Button prune = new Button("Prune");
+        prune.setOnAction(e -> garden.prune(n.getAsInt()));
+        Button harvest = new Button("Harvest");
+        harvest.setOnAction(e -> garden.harvest(n.getAsInt()));
+        HBox tend = new HBox(6, count, prune, harvest);
+        tend.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
         javafx.scene.layout.FlowPane bar = new javafx.scene.layout.FlowPane(22, 8,
-                pause, speed, water, rain, temp, pests, spray, outbreak);
+                pause, speed, water, rain, temp, pests, spray, outbreak, tend);
         bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         bar.setPadding(new javafx.geometry.Insets(8, 14, 8, 14));
         bar.setStyle("-fx-background-color: #10141A;");

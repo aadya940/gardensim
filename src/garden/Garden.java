@@ -270,6 +270,18 @@ public class Garden extends GardenSimBase {
         return hit;
     }
 
+    public void prune(int leaves) {
+        int trees = 0;
+        for (Plant p : plants) if (p.prune(leaves)) trees++;
+        GardenLog.event(GardenLog.TENDING, "Gardener", "pruned " + leaves + " leaves from each of " + trees + " trees");
+    }
+
+    public void harvest(int each) {
+        int picked = 0;
+        for (Plant p : plants) picked += p.harvest(each);
+        GardenLog.event(GardenLog.TENDING, "Gardener", "harvested " + picked + " fruit");
+    }
+
     public int countInfested() {
         int n = 0;
         for (Plant p : plants) if (p.isAlive() && p.isInfested()) n++;

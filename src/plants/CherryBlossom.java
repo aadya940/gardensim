@@ -22,6 +22,7 @@ public class CherryBlossom extends Plant {
         maxTemp = 90;
         parasites.addAll(java.util.List.of("Termite", "Locust"));
         becomesTree = true;
+        prunable = true;
         plantToTreeTransition = 1095;
         leafFruitGrowthGradient = 0;
         reduceLeavesOnPrune = 0.6f;
