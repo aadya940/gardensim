@@ -51,10 +51,12 @@ public abstract class Plant extends GardenSimBase {
     protected float minTemp = 40, maxTemp = 95;   // comfortable range, F
     protected final List<String> parasites = new ArrayList<>();
     protected float healRate = 2f;                // health regained per good day
+    protected float hardiness = 1f;               // how well this one plant stands up to pests, set when planted
     private float water = -1;                     // stored water, filled on first update
     private float temperature = 70;               // today's, set by the Garden
     private float lastUpdate = -1;
-    private final java.util.Map<String, Float> infested = new java.util.HashMap<>();   // pest -> day it clears
+    // pest -> {day it clears, how bad it is, day it started}
+    private final java.util.Map<String, float[]> infested = new java.util.HashMap<>();
     private final javafx.scene.effect.ColorAdjust wilt = new javafx.scene.effect.ColorAdjust();
     private final javafx.scene.effect.ColorAdjust haze = new javafx.scene.effect.ColorAdjust();
     protected float depth = 1f;                   // 0 far back, 1 front row
@@ -120,8 +122,8 @@ public abstract class Plant extends GardenSimBase {
                   : temperature > maxTemp ? temperature - maxTemp : 0;
         heat = off * 0.6f * dt;
 
-        infested.values().removeIf(until -> until <= day);
-        pests = infested.size() * 6 * dt;
+        infested.values().removeIf(v -> v[0] <= day);
+        for (float[] v : infested.values()) pests += 9 * v[1] * dt / hardiness;   // 9 a day per level
 
         // the last 15% of a life runs health down to nothing, so an old plant
         // withers and browns before it goes rather than vanishing at full health
@@ -153,13 +155,23 @@ public abstract class Plant extends GardenSimBase {
         this.temperature = fahrenheit;
     }
 
-    /// Starts an infestation if this species is vulnerable to the pest.
-    /// It clears by itself after the given number of days.
+    /// Starts an infestation if this species is vulnerable to the pest. It
+    /// clears by itself after the given number of days. Another outbreak of a
+    /// pest that is already there makes it worse rather than longer, up to 5x.
     public boolean infest(String pest, float day, float days) {
         if (!alive || !parasites.contains(pest)) return false;
-        // already there: a second outbreak of the same pest does not restart its clock
-        infested.putIfAbsent(pest, day + days);
+        float[] v = infested.get(pest);
+        if (v == null) infested.put(pest, new float[]{day + days, 1, day});
+        else v[1] = Math.min(5, v[1] + 1);
         return true;
+    }
+
+    /// The day the oldest current infestation started, for pest control to
+    /// judge whether it would have noticed yet.
+    public float infestedSince() {
+        float first = Float.MAX_VALUE;
+        for (float[] v : infested.values()) first = Math.min(first, v[2]);
+        return first;
     }
 
     /// Pest control: ends infestations. Does not restore health.
@@ -170,6 +182,8 @@ public abstract class Plant extends GardenSimBase {
     public boolean isInfested() { return !infested.isEmpty(); }
 
     public float getHealth() { return health; }
+
+    public void setHardiness(float h) { this.hardiness = h; }
 
     public int getWaterRequirement() { return waterRequirement; }
 

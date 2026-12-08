@@ -33,7 +33,7 @@ public class Garden extends GardenSimBase {
     private float soil = 1f;                 // 0 dry to 1 soaked, rises when wet, dries over days
     private float lastSoilDay = -1;
     private float sproutChance = 0.15f;      // per day, for each empty spot in moist soil
-    private float pestChance = 0.02f;        // per day, an outbreak of a random pest
+    private float pestChance = 0.008f;       // per day, an outbreak of a random pest
     private float tempShift = 0;             // F added to the weather's own temperature
     private static final List<String> PESTS = List.of("Termite", "Locust");
     private float simulatedTo = 0;           // the day update() has been run up to
@@ -64,6 +64,8 @@ public class Garden extends GardenSimBase {
     }
 
     public void plant(Plant p, double x) {
+        // plants of one kind are not identical: some stand up to pests better
+        p.setHardiness(rnd.range(0.6f, 1.6f));
         p.render();
         p.setLayoutX(x);
         p.setLayoutY(0);
@@ -139,7 +141,7 @@ public class Garden extends GardenSimBase {
         }
 
         if (rnd.chance(1f - (float) Math.pow(1 - pestControl.getSprayRate(), dt))) {
-            pestControl.spray(plants);
+            pestControl.spray(plants, currentDay);
         }
 
         float fahrenheit = weather.getTemperature() * 9 / 5 + 32 + tempShift;
@@ -224,6 +226,7 @@ public class Garden extends GardenSimBase {
     public void replace(Plant dead, Plant sprout) {
         int i = plants.indexOf(dead);
         if (i < 0) return;
+        sprout.setHardiness(rnd.range(0.6f, 1.6f));
         sprout.render();
         sprout.setLayoutX(dead.getLayoutX());
         sprout.setLayoutY(dead.getLayoutY());

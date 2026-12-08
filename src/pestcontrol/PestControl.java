@@ -11,12 +11,15 @@ public class PestControl {
     // infestation but does not give back health already lost.
 
     private float sprayRate = 0.5f;   // chance per day that it gets round to spraying
+    private float noticeAfter = 3;    // days before an infestation is spotted
     private long sprayed;
 
-    public int spray(List<Plant> plants) {
+    public int spray(List<Plant> plants, float day) {
         int n = 0;
         for (Plant p : plants) {
-            if (p.isAlive() && p.isInfested()) {
+            // only what has been there long enough to notice. this is why
+            // spraying limits damage rather than preventing it.
+            if (p.isAlive() && p.isInfested() && day - p.infestedSince() >= noticeAfter) {
                 p.treat();
                 n++;
             }
