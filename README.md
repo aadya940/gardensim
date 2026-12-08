@@ -25,4 +25,4 @@ The controls at the top change the speed, sprinklers, rain, temperature, pests a
 - `garden/`: `Garden`, which runs each simulated day
 - `watering/`, `pestcontrol/`: the two modules
 
-Slides for the OOP class: `oop-slides.pptx`.
+Slides for the OOP class: `docs/oop-slides.html`. Open it in a browser; arrow keys move between slides, `f` for full screen.
