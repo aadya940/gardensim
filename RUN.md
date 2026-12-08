@@ -1,17 +1,27 @@
 # Running gardensim
 
-JDK 25, JavaFX 25.0.5.1 (already in `~/.m2`).
+JDK 25. JavaFX comes from Maven, nothing to install by hand.
+
+## Run it
+
+    ./mvnw javafx:run
+
+That is the whole thing. The Maven wrapper is checked in, so Maven itself
+does not need to be installed either: the first run downloads what it needs.
+On Windows use `mvnw.cmd` instead of `./mvnw`.
+
+Close the window to stop it.
 
 ## From IntelliJ
 
-Run `Main`. No VM options needed: `Main` does not extend `Application`, so
-the "JavaFX runtime components are missing" check does not apply. The
-JavaFX library is already set up in `.idea`.
+Open the project and run `Main`. No VM options needed: `Main` does not
+extend `Application`, so the "JavaFX runtime components are missing" check
+does not apply.
 
-`GardenApp` is the actual app. Running it directly needs the VM options
-below, because it does extend `Application`.
+`GardenApp` is the actual app. Running that one directly does need
+`--module-path` set up, which is why `Main` exists.
 
-## From the command line
+## Without Maven
 
     FX=$(ls ~/.m2/repository/org/openjfx/javafx-{controls,graphics,base}/25.0.5.1/*.jar | tr '\n' ':')
 
@@ -20,14 +30,11 @@ below, because it does extend `Application`.
 
     java -cp "out:$FX" Main
 
-Again, run `Main`, not `GardenApp`. If you want to run `GardenApp` directly,
-JavaFX has to go on the module path instead:
+## The log
 
-    --module-path <dir of the -linux jars> --add-modules javafx.controls
-
-Close the window to stop it. The log is written to `garden-log.txt` in the
-working directory, and **appends across runs** — delete it first if you want
-one run on its own.
+Written to `garden-log.txt` in the working directory. It **appends across
+runs**, so delete it first if you want one run on its own. `LOG.md` explains
+the format and how to search it.
 
 ## Other entry points
 
@@ -36,7 +43,8 @@ Change the `subject` line to view something else.
 
 `Soak` runs the same garden headless, with no window, for checking long runs:
 
-    java -Ddays=36500 -cp "out:$FX" Soak
+    ./mvnw -q compile
+    java -Ddays=36500 -cp "target/classes:$FX" Soak
 
 It reports how far it got, which species are still alive, the lowest count
 each species ever reached, scene node count, heap after a forced collection,

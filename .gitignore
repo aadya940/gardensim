@@ -28,3 +28,12 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+### Maven ###
+target/
+
+### run artifacts ###
+*-log.txt
+log.txt
+
+### editor ###
+*.swp
