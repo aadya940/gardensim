@@ -4,40 +4,43 @@ JDK 25, JavaFX 25.0.5.1 (already in `~/.m2`).
 
 ## From IntelliJ
 
-Run `Main`, or `GardenApp` directly. `Main` just starts `GardenApp`. If it says *"JavaFX runtime components are missing"*, that is the
-classpath-vs-module-path problem: either add the VM options below, or run a tiny
-launcher class that does **not** extend `Application` and just calls
-`GardenApp.main(args)`.
+Run `Main`. No VM options needed: `Main` does not extend `Application`, so
+the "JavaFX runtime components are missing" check does not apply. The
+JavaFX library is already set up in `.idea`.
 
-VM options:
-
-    --module-path /tmp/fxmods --add-modules javafx.controls
+`GardenApp` is the actual app. Running it directly needs the VM options
+below, because it does extend `Application`.
 
 ## From the command line
 
-JavaFX needs its platform jars on the *module* path. Build that directory once:
+    FX=$(ls ~/.m2/repository/org/openjfx/javafx-{controls,graphics,base}/25.0.5.1/*.jar | tr '\n' ':')
 
-    M=/tmp/fxmods
-    mkdir -p $M
-    for a in base graphics controls; do
-      cp ~/.m2/repository/org/openjfx/javafx-$a/25.0.5.1/javafx-$a-25.0.5.1-linux.jar $M/
-    done
+    javac -d out -cp "$FX" src/*.java src/base/*.java src/plants/*.java \
+      src/insects/*.java src/watering/*.java src/weather/*.java src/garden/*.java
 
-Only the `-linux` classifier jars go in. Adding the plain jars too gives
-"two versions of module javafx.graphics".
+    java -cp "out:$FX" Main
 
-Compile:
+Again, run `Main`, not `GardenApp`. If you want to run `GardenApp` directly,
+JavaFX has to go on the module path instead:
 
-    javac -d out --module-path /tmp/fxmods --add-modules javafx.controls \
-      src/*.java src/base/*.java src/plants/*.java src/insects/*.java \
-      src/watering/*.java src/weather/*.java src/garden/*.java
+    --module-path <dir of the -linux jars> --add-modules javafx.controls
 
-Run:
+Close the window to stop it. The log is written to `garden-log.txt` in the
+working directory, and **appends across runs** — delete it first if you want
+one run on its own.
 
-    java --module-path /tmp/fxmods --add-modules javafx.controls -cp out GardenApp
+## Other entry points
 
-`Preview` is the other entry point. It draws a single object, scaled up, so
-you can check its shape. Change the `subject` line to view something else.
+`Preview` draws a single object, scaled up, so you can check its shape.
+Change the `subject` line to view something else.
+
+`Soak` runs the same garden headless, with no window, for checking long runs:
+
+    java -Ddays=36500 -cp "out:$FX" Soak
+
+It reports how far it got, which species are still alive, the lowest count
+each species ever reached, scene node count, heap after a forced collection,
+and how many log lines it wrote.
 
 Documents: `DESIGN.md` for the class plan, `UML.md` for the diagrams,
 `LOG.md` for the log format.
