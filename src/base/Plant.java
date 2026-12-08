@@ -45,11 +45,28 @@ public abstract class Plant extends GardenSimBase {
     protected int leafCount;
     protected float leafFruitGrowthGradient; // will be implemented in subclasses grow()
 
+    // health. 0 to 100, carried from day to day. thirst, temperature and pests
+    // take it down, good days bring it back slowly. the plant dies at 0.
+    protected int waterRequirement = 10;          // water used per day
+    protected float minTemp = 40, maxTemp = 95;   // comfortable range, F
+    protected final List<String> parasites = new ArrayList<>();
+    protected float healRate = 2f;                // health regained per good day
+    private float water = -1;                     // stored water, filled on first update
+    private float temperature = 70;               // today's, set by the Garden
+    private float lastUpdate = -1;
+    private final java.util.Map<String, Float> infested = new java.util.HashMap<>();   // pest -> day it clears
+    private final javafx.scene.effect.ColorAdjust wilt = new javafx.scene.effect.ColorAdjust();
+    private final javafx.scene.effect.ColorAdjust haze = new javafx.scene.effect.ColorAdjust();
+    protected float depth = 1f;                   // 0 far back, 1 front row
+
     public Plant(float plantedDay) {
         // constructor.
         this.plantedDay = plantedDay;
         this.lastWateredDay = plantedDay;
+        this.health = 100;
         getTransforms().add(growth);
+        haze.setInput(wilt);      // depth haze on top of how sick it looks
+        setEffect(haze);
     }
 
     public String getName() {
@@ -64,14 +81,14 @@ public abstract class Plant extends GardenSimBase {
 
         currAge = currentDay - plantedDay;
 
-        if (currentDay - lastWateredDay > waterTolerance) {
-            die("went " + (int)(currentDay - lastWateredDay) + " days without water, tolerance "
-                + (int) waterTolerance);
+        if (currAge >= maxAge) {
+            die(null);
             return;
         }
 
-        if (currAge >= maxAge) {
-            die(null);
+        String cause = weather(currentDay);
+        if (health <= 0) {
+            die(cause);
             return;
         }
 
@@ -83,6 +100,85 @@ public abstract class Plant extends GardenSimBase {
 
         refresh();
     }
+
+    /// One day of thirst, temperature and pests. Returns what hurt it most,
+    /// for the log if it dies.
+    private String weather(float day) {
+        float dt = lastUpdate < 0 ? 0 : Math.max(0, day - lastUpdate);
+        lastUpdate = day;
+        if (water < 0) water = capacity();
+
+        float thirst = 0, heat = 0, pests = 0;
+
+        water -= waterRequirement * dt;
+        if (water < 0) {
+            thirst = 12 * dt;
+            water = 0;
+        }
+
+        float off = temperature < minTemp ? minTemp - temperature
+                  : temperature > maxTemp ? temperature - maxTemp : 0;
+        heat = off * 0.6f * dt;
+
+        infested.values().removeIf(until -> until <= day);
+        pests = infested.size() * 6 * dt;
+
+        float harm = thirst + heat + pests;
+        if (harm > 0) health -= harm;
+        else health = Math.min(100, health + healRate * dt);
+
+        if (thirst >= heat && thirst >= pests) return "ran out of water";
+        if (heat >= pests) return String.format("too %s at %.0fF", temperature > maxTemp ? "hot" : "cold", temperature);
+        return "infested by " + String.join(", ", infested.keySet());
+    }
+
+    /// Stores this many days of water. waterTolerance keeps its old meaning:
+    /// how long it lasts without any.
+    public float capacity() {
+        return waterRequirement * waterTolerance;
+    }
+
+    public void addWater(float amount) {
+        if (water < 0) water = capacity();
+        water = Math.min(capacity(), water + amount);
+    }
+
+    public void setTemperature(float fahrenheit) {
+        this.temperature = fahrenheit;
+    }
+
+    /// Starts an infestation if this species is vulnerable to the pest.
+    /// It clears by itself after the given number of days.
+    public boolean infest(String pest, float day, float days) {
+        if (!alive || !parasites.contains(pest)) return false;
+        infested.merge(pest, day + days, Math::max);
+        return true;
+    }
+
+    /// Pest control: ends infestations. Does not restore health.
+    public void treat() {
+        infested.clear();
+    }
+
+    public boolean isInfested() { return !infested.isEmpty(); }
+
+    public float getHealth() { return health; }
+
+    public int getWaterRequirement() { return waterRequirement; }
+
+    public List<String> getParasites() { return parasites; }
+
+    public float getWater() { return Math.max(0, water); }
+
+    public void setDepth(float z) {
+        // depth decides how far back it stands, how big it is, and how hazy
+        depth = z;
+        depthScale = 0.38f + 0.72f * z;
+        haze.setBrightness((1 - z) * 0.26);
+        haze.setSaturation(-(1 - z) * 0.45);
+    }
+
+    public float getDepth() { return depth; }
 
     protected float maturity() {
         int span = becomesTree ? plantToTreeTransition : maxAge;
@@ -98,6 +194,11 @@ public abstract class Plant extends GardenSimBase {
         float s = (0.10f + 0.90f * maturity()) * depthScale;
         growth.setX(s);
         growth.setY(s);
+
+        float sick = 1 - Math.max(0, health) / 100f;
+        wilt.setSaturation(-0.7 * sick);
+        wilt.setHue(-0.06 * sick);
+        wilt.setBrightness(-0.18 * sick);
 
         refreshLeaves();
         refreshFruit();
@@ -197,6 +298,7 @@ public abstract class Plant extends GardenSimBase {
     public void water(float currentDay) {
         // Actual Growth Happens here.
         lastWateredDay = currentDay;
+        water = capacity();
     }
 
     public abstract void grow();

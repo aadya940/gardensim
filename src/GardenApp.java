@@ -156,10 +156,7 @@ public class GardenApp extends Application {
         for (Spot sp : spots) {
             double z = sp.z();
             garden.plant(sp.p(), sp.x(), z);
-            ColorAdjust haze = new ColorAdjust();
-            haze.setBrightness((1 - z) * 0.26);
-            haze.setSaturation(-(1 - z) * 0.45);
-            sp.p().setEffect(haze);
+            // depth haze is set by Plant.setDepth(), with sickness under it
         }
 
         double[] sprinklerX = {215, 575, 935};

@@ -151,14 +151,19 @@ Config file shape:
     { "plants": [ { "name": "Rose", "amount": 5 },
                   { "name": "Tomato", "amount": 5 } ] }
 
-What the model is missing for this:
+What the model has for this now:
 
-- `waterRequirement` per plant (we have `waterTolerance`, days without
-  water, which is a different thing)
-- a parasite vulnerability list per species
-- a working `health` value. `GardenSimBase.health` exists and nothing uses
-  it. Right now a plant dies outright from thirst or age rather than
-  losing health gradually, so there is nothing for damage or healing to
-  act on.
-- a temperature response, and a comfortable range per species
-- a pest control module
+- `health` 0 to 100 per plant, carried from day to day. Thirst, temperature
+  and pests lower it; a good day heals 2 points. The plant dies at 0.
+- `waterRequirement` per species, used up each day from a store holding
+  `waterTolerance` days' worth. Sprinklers refill it, `addWater()` adds to it.
+- a comfortable temperature range per species, in Fahrenheit.
+  `setTemperature()` sets the day's.
+- a parasite list per species. `infest(pest, day, days)` starts one if the
+  species is vulnerable; it clears by itself. `treat()` ends it without
+  restoring health.
+
+Still missing:
+
+- a pest control module that decides when to call `treat()`
+- the `GardenSimulationAPI` class itself, the config file, and `log.txt`

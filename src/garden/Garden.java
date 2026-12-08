@@ -46,7 +46,7 @@ public class Garden extends GardenSimBase {
         // z 0 = far, 1 = near. sets how far back it stands and how big it reads.
         plant(p, x);
         p.setLayoutY(-(1 - z) * groundSpan);
-        p.setDepthScale((float) (0.38 + 0.72 * z));
+        p.setDepth((float) z);
     }
 
     public void startLog() {
@@ -121,8 +121,10 @@ public class Garden extends GardenSimBase {
         }
         if (weather.getRainfall() > 0) lastWet = currentDay;
 
+        float fahrenheit = weather.getTemperature() * 9 / 5 + 32;
         for (Plant p : plants) {
             try {
+                p.setTemperature(fahrenheit);
                 weather.apply(p, currentDay);
                 p.update(currentDay);
             } catch (Throwable ex) {
@@ -200,7 +202,7 @@ public class Garden extends GardenSimBase {
         sprout.render();
         sprout.setLayoutX(dead.getLayoutX());
         sprout.setLayoutY(dead.getLayoutY());
-        sprout.setDepthScale(dead.getDepthScale());
+        sprout.setDepth(dead.getDepth());
         plants.set(i, sprout);
         getChildren().remove(dead);
         getChildren().add(sprout);

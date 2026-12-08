@@ -16,6 +16,10 @@ public class Bamboo extends Plant {
         maxAge = 7300;
         growthRate = 4.0f;
         waterTolerance = 10;
+        waterRequirement = 12;
+        minTemp = 40;
+        maxTemp = 105;
+        parasites.addAll(java.util.List.of("Caterpillar"));
         becomesTree = true;
         plantToTreeTransition = 120;
         leafFruitGrowthGradient = 0;

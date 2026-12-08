@@ -14,6 +14,10 @@ public class Cactus extends Plant {
         maxAge = 7300;
         growthRate = 0.05f;
         waterTolerance = 60;
+        waterRequirement = 1;
+        minTemp = 45;
+        maxTemp = 120;
+        parasites.addAll(java.util.List.of("Mealybug"));
         becomesTree = false;
         plantToTreeTransition = -1;
         leafFruitGrowthGradient = 0;

@@ -17,6 +17,10 @@ public class CherryBlossom extends Plant {
         maxAge = 10950;
         growthRate = 0.5f;
         waterTolerance = 20;
+        waterRequirement = 8;
+        minTemp = 30;
+        maxTemp = 90;
+        parasites.addAll(java.util.List.of("Aphid", "Caterpillar"));
         becomesTree = true;
         plantToTreeTransition = 1095;
         leafFruitGrowthGradient = 0;
