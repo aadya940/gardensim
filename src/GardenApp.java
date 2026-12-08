@@ -205,7 +205,6 @@ public class GardenApp extends Application {
                 GardenClock clk = garden.getClock();
                 boolean isDay = clk.isDay();
 
-                garden.reseed();
 
                 for (int i = 0; i < garden.getInsects().size(); i++) {
                     Insect b = garden.getInsects().get(i);

@@ -101,14 +101,14 @@ public abstract class Plant extends GardenSimBase {
         refresh();
     }
 
-    /// One day of thirst, temperature and pests. Returns what hurt it most,
-    /// for the log if it dies.
+    /// One day of thirst, temperature, pests and age. Returns what hurt it
+    /// most, for the log if it dies, or null if it was old age.
     private String weather(float day) {
         float dt = lastUpdate < 0 ? 0 : Math.max(0, day - lastUpdate);
         lastUpdate = day;
         if (water < 0) water = capacity();
 
-        float thirst = 0, heat = 0, pests = 0;
+        float thirst = 0, heat = 0, pests = 0, aging = 0;
 
         water -= waterRequirement * dt;
         if (water < 0) {
@@ -123,10 +123,16 @@ public abstract class Plant extends GardenSimBase {
         infested.values().removeIf(until -> until <= day);
         pests = infested.size() * 6 * dt;
 
-        float harm = thirst + heat + pests;
+        // the last 15% of a life runs health down to nothing, so an old plant
+        // withers and browns before it goes rather than vanishing at full health
+        float late = 0.85f * maxAge;
+        if (currAge > late) aging = 100f / (maxAge - late) * dt;
+
+        float harm = thirst + heat + pests + aging;
         if (harm > 0) health -= harm;
         else health = Math.min(100, health + healRate * dt);
 
+        if (aging >= thirst && aging >= heat && aging >= pests) return null;   // old age, routine
         if (thirst >= heat && thirst >= pests) return "ran out of water";
         if (heat >= pests) return String.format("too %s at %.0fF", temperature > maxTemp ? "hot" : "cold", temperature);
         return "infested by " + String.join(", ", infested.keySet());

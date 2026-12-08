@@ -53,7 +53,6 @@ public class Soak {
       t++;
       g.tick();
       float day=g.getDay();
-      g.reseed();
       for (int i=0;i<g.getInsects().size();i++){
         Insect b=g.getInsects().get(i);
         if (!b.isAlive() && g.hasLivingPlants()){

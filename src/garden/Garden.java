@@ -28,7 +28,9 @@ public class Garden extends GardenSimBase {
     private float wateringRate = 1f;         // chance the sprinklers run on a dry day
     private float rainChance = 0.34f;        // chance a weather reroll picks rain
     private boolean rerollWeather = false;   // set when the rain knob moves, so it acts the next day
-    private float lastWet = 0;               // last day the ground got water from either source
+    private float soil = 1f;                 // 0 dry to 1 soaked, rises when wet, dries over days
+    private float lastSoilDay = -1;
+    private float sproutChance = 0.15f;      // per day, for each empty spot in moist soil
     private float simulatedTo = 0;           // the day update() has been run up to
     private float germination = 10f;         // days a spot stays bare before a seed comes up
     private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();
@@ -115,11 +117,16 @@ public class Garden extends GardenSimBase {
 
         // wateringRate is how reliably the sprinklers actually come on. at 0
         // they never run, and with no rain either the garden dies of thirst.
+        boolean wet = weather.getRainfall() > 0;
         if (weather.needsWatering() && rnd.chance(wateringRate)) {
             watering.run(plants, currentDay);
-            if (watering.getSprinklers().stream().anyMatch(Sprinkler::isOn)) lastWet = currentDay;
+            if (watering.getSprinklers().stream().anyMatch(Sprinkler::isOn)) wet = true;
         }
-        if (weather.getRainfall() > 0) lastWet = currentDay;
+        // soil moisture follows the watering, drying out over about four days.
+        // in simulated days, so it behaves the same at any speed.
+        float dt = lastSoilDay < 0 ? 1 : Math.max(0, currentDay - lastSoilDay);
+        lastSoilDay = currentDay;
+        soil += ((wet ? 1f : 0f) - soil) * (1f - (float) Math.exp(-dt / 4f));
 
         float fahrenheit = weather.getTemperature() * 9 / 5 + 32;
         for (Plant p : plants) {
@@ -146,6 +153,8 @@ public class Garden extends GardenSimBase {
                 fault(i.getName(), ex);
             }
         }
+
+        reseed(currentDay, dt);
     }
 
     private Weather nextWeather() {
@@ -178,16 +187,18 @@ public class Garden extends GardenSimBase {
         return rnd.pickTargetFor(i, plants);
     }
 
-    /// Replaces dead plants with a seedling of the same kind, but only once
-    /// the spot has been bare for a while and the ground is damp. Without the
-    /// wait, a plant dying of thirst was replaced on the same frame, the
-    /// seedling died the next, and the spot flashed between the two.
-    public void reseed() {
-        float day = clock.getDay();
+    /// Dead spots come back as a seedling of the same kind, but only in soil
+    /// that has stayed moist, and each spot by its own chance per day. Without
+    /// the chance, a whole species replanted on the same frame after a die-off,
+    /// grew up in step and died in step. Without the moisture rule, seedlings
+    /// kept sprouting into ground too dry to keep them.
+    private void reseed(float day, float dt) {
         if (!groundIsMoist()) return;
+        float chance = 1f - (float) Math.pow(1 - sproutChance, dt);
         for (int i = 0; i < plants.size(); i++) {
             Plant p = plants.get(i);
             if (p.isAlive() || day - p.getDiedOn() < germination) continue;
+            if (!rnd.chance(chance)) continue;
             Plant sprout = p.seed(day);
             GardenLog.tally(GardenLog.GARDEN, sprout.getName(), "sprouted where one died");
             replace(p, sprout);
@@ -249,8 +260,10 @@ public class Garden extends GardenSimBase {
     }
 
     public boolean groundIsMoist() {
-        return clock.getDay() - lastWet <= 3;
+        return soil >= 0.6f;
     }
+
+    public float getSoilMoisture() { return soil; }
 
     public float getRainChance() { return rainChance; }
 
