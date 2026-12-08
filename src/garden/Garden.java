@@ -25,6 +25,11 @@ public class Garden extends GardenSimBase {
     private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
     private float sprinklerFixed = 0.3f;     // chance someone notices
     private float groundSpan = 170;          // pixels between horizon and front edge
+    private float wateringRate = 1f;         // chance the sprinklers run on a dry day
+    private float rainChance = 0.34f;        // chance a weather reroll picks rain
+    private boolean rerollWeather = false;   // set when the rain knob moves, so it acts the next day
+    private float lastWet = 0;               // last day the ground got water from either source
+    private float simulatedTo = 0;           // the day update() has been run up to
     private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();
 
     public Garden(long seed) {
@@ -71,11 +76,18 @@ public class Garden extends GardenSimBase {
 
     public void tick() {
         clock.tick();
-        try {
-            update(clock.getDay());
-        } catch (Throwable ex) {
-            GardenLog.event(GardenLog.GARDEN, "Garden",
-                    "day failed, skipped: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
+        // a fast clock can jump many days in one tick. step through each day
+        // rather than skipping them, or the sprinklers only run once per jump
+        // and everything dies of thirst at high speed.
+        float now = clock.getDay();
+        while (simulatedTo < now) {
+            simulatedTo = Math.min(now, simulatedTo + 1f);
+            try {
+                update(simulatedTo);
+            } catch (Throwable ex) {
+                GardenLog.event(GardenLog.GARDEN, "Garden",
+                        "day failed, skipped: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
+            }
         }
     }
 
@@ -85,7 +97,7 @@ public class Garden extends GardenSimBase {
 
         // order matters: water before the plants check their tolerance.
         Weather was = weather;
-        weather = rnd.nextWeather(weather, climate, weatherChange);
+        weather = nextWeather();
         if (was != weather) {
             GardenLog.event(GardenLog.WEATHER, weather.getName(),
                     String.format("%.0fC, rainfall %.0f, sun %.2f",
@@ -100,9 +112,13 @@ public class Garden extends GardenSimBase {
             }
         }
 
-        if (weather.needsWatering()) {
+        // wateringRate is how reliably the sprinklers actually come on. at 0
+        // they never run, and with no rain either the garden dies of thirst.
+        if (weather.needsWatering() && rnd.chance(wateringRate)) {
             watering.run(plants, currentDay);
+            if (watering.getSprinklers().stream().anyMatch(Sprinkler::isOn)) lastWet = currentDay;
         }
+        if (weather.getRainfall() > 0) lastWet = currentDay;
 
         for (Plant p : plants) {
             try {
@@ -127,6 +143,17 @@ public class Garden extends GardenSimBase {
                 fault(i.getName(), ex);
             }
         }
+    }
+
+    private Weather nextWeather() {
+        // rainChance decides how often rain is picked, so it can be turned off
+        // entirely. the dry options share what is left. a moved knob rerolls
+        // straight away rather than waiting for the weather to change by itself.
+        boolean reroll = rerollWeather || rnd.chance(weatherChange);
+        rerollWeather = false;
+        if (!reroll) return weather;
+        if (rnd.chance(rainChance)) return new Rainy();
+        return rnd.chance(0.5f) ? new Sunny() : new Cloudy();
     }
 
     private void fault(String actor, Throwable ex) {
@@ -179,6 +206,24 @@ public class Garden extends GardenSimBase {
     public void setSprinklerFails(float chance) { this.sprinklerFails = chance; }
 
     public void setSprinklerFixed(float chance) { this.sprinklerFixed = chance; }
+
+    public void setWateringRate(float rate) { this.wateringRate = Math.clamp(rate, 0f, 1f); }
+
+    public float getWateringRate() { return wateringRate; }
+
+    public void setRainChance(float chance) {
+        this.rainChance = Math.clamp(chance, 0f, 1f);
+        this.rerollWeather = true;
+    }
+
+    /// Seeds only take in ground that has had water in the last few days.
+    /// With no sprinklers and no rain, dead plants are not replaced, so the
+    /// garden really does die rather than cycling through seedlings forever.
+    public boolean groundIsMoist() {
+        return clock.getDay() - lastWet <= 3;
+    }
+
+    public float getRainChance() { return rainChance; }
 
     public List<Plant> getPlants() { return plants; }
 

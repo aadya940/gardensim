@@ -3,6 +3,8 @@ import garden.Garden;
 import javafx.animation.*; import javafx.application.Application;
 import javafx.scene.*; import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane; import javafx.scene.paint.Color;
+import javafx.scene.layout.BorderPane; import javafx.scene.layout.HBox;
+import javafx.scene.control.Button; import javafx.scene.control.Label; import javafx.scene.control.Slider;
 import javafx.scene.shape.*; import javafx.scene.text.*; import javafx.stage.Stage;
 import javafx.util.Duration;
 import java.util.*;
@@ -28,6 +30,64 @@ public class GardenApp extends Application {
         b.setLayoutX(40 + (i*137 % 1000)/1000.0*(W-80));
         b.setLayoutY(b.canFly() ? -150 : -7);
         return b;
+    }
+
+    static Node controls(Garden garden, Timeline tl) {
+        GardenClock clock = garden.getClock();
+        float baseSpeed = clock.getSpeed(), baseMax = 3.5f;
+
+        Button pause = new Button("Pause");
+        pause.setOnAction(e -> {
+            boolean running = tl.getStatus() == Animation.Status.RUNNING;
+            if (running) tl.pause(); else tl.play();
+            pause.setText(running ? "Play" : "Pause");
+            GardenLog.event(GardenLog.TENDING, "Gardener", running ? "paused the garden" : "resumed the garden");
+        });
+
+        // speed is a multiplier on the clock, so the pacing curve still applies
+        HBox speed = knob("Speed", 0.1, 6, 1, v -> String.format("x%.1f", v), v -> {
+            clock.setSpeed(baseSpeed * (float) v);
+            clock.setMaxSpeed(baseMax * (float) v);
+        });
+        HBox water = knob("Sprinklers", 0, 100, garden.getWateringRate() * 100,
+                v -> String.format("%.0f%%", v), v -> garden.setWateringRate((float) v / 100));
+        HBox rain = knob("Rain", 0, 100, garden.getRainChance() * 100,
+                v -> String.format("%.0f%%", v), v -> garden.setRainChance((float) v / 100));
+
+        HBox bar = new HBox(22, pause, speed, water, rain);
+        bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        bar.setPadding(new javafx.geometry.Insets(8, 14, 8, 14));
+        bar.setStyle("-fx-background-color: #10141A;");
+        return bar;
+    }
+
+    static HBox knob(String name, double min, double max, double start,
+                     java.util.function.DoubleFunction<String> show,
+                     java.util.function.DoubleConsumer apply) {
+        Label label = new Label(name);
+        label.setTextFill(Color.web("#C8D0DA"));
+        Slider slider = new Slider(min, max, start);
+        slider.setPrefWidth(150);
+        Label value = new Label(show.apply(start));
+        value.setTextFill(Color.web("#8FA8B8"));
+        value.setMinWidth(42);
+
+        slider.valueProperty().addListener((o, was, now) -> {
+            apply.accept(now.doubleValue());
+            value.setText(show.apply(now.doubleValue()));
+            if (!slider.isValueChanging()) logKnob(name, show.apply(now.doubleValue()));
+        });
+        // a drag fires many changes; log once, where it was let go
+        slider.valueChangingProperty().addListener((o, was, now) -> {
+            if (!now) logKnob(name, show.apply(slider.getValue()));
+        });
+        HBox box = new HBox(8, label, slider, value);
+        box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return box;
+    }
+
+    static void logKnob(String name, String value) {
+        GardenLog.event(GardenLog.TENDING, "Gardener", "set " + name.toLowerCase() + " to " + value);
     }
 
     @Override public void start(Stage st) {
@@ -150,7 +210,7 @@ public class GardenApp extends Application {
 
                 // replace the dead
                 for (Plant p : new ArrayList<>(garden.getPlants()))
-                    if (p.getOpacity() == 0) {
+                    if (p.getOpacity() == 0 && garden.groundIsMoist()) {
                         Plant sprout = p.seed(day);
                         GardenLog.tally(GardenLog.GARDEN, sprout.getName(), "reseeded where one died");
                         garden.replace(p, sprout);
@@ -196,6 +256,14 @@ public class GardenApp extends Application {
                     if (b.canFly()) b.setVisible(isDay);
                 }
 
+                // a forgotten sprinkler shows red, and jets only show when it can run
+                for (int i = 0; i < sprinklerJets.size(); i++) {
+                    Sprinkler s = garden.getWatering().getSprinklers().get(i);
+                    sprinklerJets.get(i).setVisible(s.isOn() && garden.getWeather().needsWatering()
+                            && garden.getWateringRate() > 0);
+                    sprinklerHeads.get(i).setFill(Color.web(s.isOn() ? "#607D8B" : "#B71C1C"));
+                }
+
                 AppleTree at = null;
                 for (Plant p : garden.getPlants()) if (p instanceof AppleTree a) { at = a; break; }
                 long perched = garden.getInsects().stream().filter(i -> i.getParent() instanceof Fruit).count();
@@ -225,12 +293,16 @@ public class GardenApp extends Application {
         Group stretch = new Group(root);
         StackPane holder = new StackPane(stretch);
         holder.setStyle("-fx-background-color: #10141A;");   // frame around the garden
-        Scene sc = new Scene(holder, W, H, Color.web("#9FD3F0"));
         javafx.beans.binding.DoubleBinding fit = javafx.beans.binding.Bindings.createDoubleBinding(
-                () -> Math.min(sc.getWidth() / W, sc.getHeight() / H),
-                sc.widthProperty(), sc.heightProperty());
+                () -> Math.min(holder.getWidth() / W, holder.getHeight() / H),
+                holder.widthProperty(), holder.heightProperty());
         stretch.scaleXProperty().bind(fit);
         stretch.scaleYProperty().bind(fit);
+
+        // controls sit outside the scaled garden, so they stay a normal size
+        BorderPane shell = new BorderPane(holder);
+        shell.setTop(controls(garden, tl));
+        Scene sc = new Scene(shell, W, H + 46, Color.web("#10141A"));
         st.setOnCloseRequest(e -> {
             GardenLog.event(GardenLog.GARDEN, "Garden", "simulation stopped");
             GardenLog.close();
