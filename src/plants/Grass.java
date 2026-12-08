@@ -32,9 +32,10 @@ public class Grass extends Plant {
 
     @Override
     protected void placeLeaf(Leaf l, int i, int want) {
-        // fan along the ground from the centre out, each blade leaning away.
-        double t = want < 2 ? 0.5 : i / (double) (want - 1);
-        double x = (t - 0.5) * canopyRadius * 2;
+        // fan out from the centre, alternating sides, each blade leaning away.
+        // depends only on the blade's index, so new blades never move old ones.
+        double step = canopyRadius * 2 / maxVisibleLeaves;
+        double x = ((i + 1) / 2) * step * (i % 2 == 0 ? 1 : -1);
         l.setLayoutX(x);
         l.setLayoutY(2);
         l.setRotate(x * 1.15 + ((i * 37) % 13) - 6);

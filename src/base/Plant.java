@@ -121,16 +121,14 @@ public abstract class Plant extends GardenSimBase {
             foliage.getChildren().add(l);
         }
 
-        // place every leaf against the current count, or each new one gets
-        // put at the same edge and they stack on top of each other.
-        for (int i = 0; i < leaves.size(); i++) {
-            placeLeaf(leaves.get(i), i, leaves.size());
-        }
     }
 
     protected void placeLeaf(Leaf l, int i, int want) {
+        // the spot depends only on the leaf's own index, never on how many
+        // there are, so adding a leaf never moves the ones already there.
+        // early leaves sit near the middle and the canopy fills outward.
         double a = i * 2.39996;
-        double rad = canopyRadius * Math.sqrt((i + 3) / (want + 3.0));
+        double rad = canopyRadius * Math.sqrt((i + 3) / (maxVisibleLeaves + 3.0));
         l.setLayoutX(Math.cos(a) * rad);
         l.setLayoutY(canopyY + Math.sin(a) * rad * 0.8);
     }
