@@ -11,7 +11,6 @@ import java.util.*;
 import javafx.scene.effect.ColorAdjust;
 
 public class GardenApp extends Application {
-
     static final double GROUND = 500, W = 1140, H = 620, HORIZON = 330;
     int frame = 0;
 
@@ -44,7 +43,6 @@ public class GardenApp extends Application {
             GardenLog.event(GardenLog.TENDING, "Gardener", running ? "paused the garden" : "resumed the garden");
         });
 
-        // speed is a multiplier on the clock, so the pacing curve still applies
         HBox speed = knob("Speed", 0.1, 6, 1, v -> String.format("x%.1f", v), v -> {
             clock.setSpeed(baseSpeed * (float) v);
             clock.setMaxSpeed(baseMax * (float) v);
@@ -54,10 +52,8 @@ public class GardenApp extends Application {
         HBox rain = knob("Rain", 0, 100, garden.getRainChance() * 100,
                 v -> String.format("%.0f%%", v), v -> garden.setRainChance((float) v / 100));
 
-        // added to the weather's own temperature, so a heatwave or a frost on demand
         HBox temp = knob("Temp", -40, 40, 0, v -> String.format("%+.0fF", v),
                 v -> garden.setTemperatureShift((float) v));
-        // how often an outbreak turns up by itself: 0 to 10% a day
         HBox pests = knob("Pests", 0, 100, garden.getPestChance() * 1000,
                 v -> String.format("%.0f%%", v), v -> garden.setPestChance((float) v / 1000));
 
@@ -76,7 +72,6 @@ public class GardenApp extends Application {
         HBox outbreak = new HBox(6, which, release);
         outbreak.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
-        // wraps onto a second row when the window is narrow
         javafx.scene.layout.FlowPane bar = new javafx.scene.layout.FlowPane(22, 8,
                 pause, speed, water, rain, temp, pests, spray, outbreak);
         bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
@@ -101,7 +96,6 @@ public class GardenApp extends Application {
             value.setText(show.apply(now.doubleValue()));
             if (!slider.isValueChanging()) logKnob(name, show.apply(now.doubleValue()));
         });
-        // a drag fires many changes; log once, where it was let go
         slider.valueChangingProperty().addListener((o, was, now) -> {
             if (!now) logKnob(name, show.apply(slider.getValue()));
         });
@@ -115,14 +109,12 @@ public class GardenApp extends Application {
     }
 
     @Override public void start(Stage st) {
-        // anything that escapes anywhere still lands in the log
         Thread.setDefaultUncaughtExceptionHandler((t, ex) ->
                 GardenLog.event(GardenLog.GARDEN, "uncaught",
                         t.getName() + ": " + ex));
 
         Pane root = new Pane();
         Rectangle sky = new Rectangle(0,0,W,HORIZON+2);
-        // the ground recedes: far band is hazier and cooler, near band darker
         Rectangle farGround  = new Rectangle(0,HORIZON,W,GROUND-HORIZON);
         farGround.setFill(new javafx.scene.paint.LinearGradient(0,0,0,1,true,
             javafx.scene.paint.CycleMethod.NO_CYCLE,
@@ -151,7 +143,6 @@ public class GardenApp extends Application {
             d.setScaleX(.8); d.setScaleY(1.3); d.setOpacity(.75); rain.getChildren().add(d); }
         rain.setVisible(false);
 
-        //  the model 
         Garden garden = new Garden(11);
         garden.setLayoutY(GROUND);
         garden.getClock().setSpeed(0.5f);
@@ -163,8 +154,6 @@ public class GardenApp extends Application {
         List<Group> sprinklerJets = new ArrayList<>();
         List<Path> sprinklerHeads = new ArrayList<>();
         Random seed = new Random(5);
-        // depth: z 0 = far, 1 = near. build the list, sort far-first so the
-        // painter's order gives overlap, then place and haze by distance.
         record Spot(Plant p, double x, double z) {}
         List<Spot> spots = new ArrayList<>();
         for (int i=0;i<120;i++){
@@ -180,7 +169,6 @@ public class GardenApp extends Application {
         for (Spot sp : spots) {
             double z = sp.z();
             garden.plant(sp.p(), sp.x(), z);
-            // depth haze is set by Plant.setDepth(), with sickness under it
         }
 
         double[] sprinklerX = {215, 575, 935};
@@ -198,7 +186,7 @@ public class GardenApp extends Application {
             garden.install(s, sprinklerX[i]);
             double sz = sprinklerZ[i];
             s.setLayoutY(-(1-sz)*(GROUND-HORIZON));
-            s.getTransforms().add(new javafx.scene.transform.Scale(sz, sz, 0, 0));   // pivot on its foot
+            s.getTransforms().add(new javafx.scene.transform.Scale(sz, sz, 0, 0));
             sprinklerJets.add(jets);
             sprinklerHeads.add(h);
         }
@@ -224,22 +212,20 @@ public class GardenApp extends Application {
         Timeline tl = new Timeline(new KeyFrame(Duration.millis(55), e -> {
             try {
                 frame++;
-                garden.tick();                                  // the whole model
+                garden.tick();
                 float day = garden.getDay();
                 GardenClock clk = garden.getClock();
                 boolean isDay = clk.isDay();
 
-
                 for (int i = 0; i < garden.getInsects().size(); i++) {
                     Insect b = garden.getInsects().get(i);
-                    if (!b.isAlive() && garden.hasLivingPlants()) {   // nothing hatches with nothing to eat
+                    if (!b.isAlive() && garden.hasLivingPlants()) {
                         Insect born = newBug(i, day);
                         GardenLog.tally(GardenLog.GARDEN, born.getName(), "hatched to replace one that died");
                         garden.replace(b, born);
                     }
                 }
 
-                // sky
                 double cyc = clk.phaseOfDay();
                 double t = isDay ? cyc/0.62 : (cyc-0.62)/0.38;
                 Group body = isDay ? sunG : moonG;
@@ -270,7 +256,6 @@ public class GardenApp extends Application {
                     if (b.canFly()) b.setVisible(isDay);
                 }
 
-                // a forgotten sprinkler shows red, and jets only show when it can run
                 for (int i = 0; i < sprinklerJets.size(); i++) {
                     Sprinkler s = garden.getWatering().getSprinklers().get(i);
                     sprinklerJets.get(i).setVisible(s.isOn() && garden.getWeather().needsWatering()
@@ -292,8 +277,6 @@ public class GardenApp extends Application {
                     off > 0 ? "   [" + off + " sprinkler left off]" : ""));
                 hud2.setFill(isDay ? Color.web("#555") : Color.web("#AFC0D6"));
             } catch (Throwable ex) {
-                // one bad frame must not stop the garden, the monitor
-                // only sees a frozen clock, and that scores as a crash.
                 GardenLog.event(GardenLog.GARDEN, "GardenApp",
                         "recovered from " + ex.getClass().getSimpleName()
                         + ": " + ex.getMessage());
@@ -302,20 +285,16 @@ public class GardenApp extends Application {
 
         tl.setCycleCount(Animation.INDEFINITE); tl.play();
 
-        // the garden is drawn at a fixed W x H, so scale the whole thing to
-        // whatever size the window is and centre it. keeps full screen usable
-        // without making every coordinate relative.
-        root.setClip(new Rectangle(W, H));   // plants near the edge must not spill into the frame
+        root.setClip(new Rectangle(W, H));
         Group stretch = new Group(root);
         StackPane holder = new StackPane(stretch);
-        holder.setStyle("-fx-background-color: #10141A;");   // frame around the garden
+        holder.setStyle("-fx-background-color: #10141A;");
         javafx.beans.binding.DoubleBinding fit = javafx.beans.binding.Bindings.createDoubleBinding(
                 () -> Math.min(holder.getWidth() / W, holder.getHeight() / H),
                 holder.widthProperty(), holder.heightProperty());
         stretch.scaleXProperty().bind(fit);
         stretch.scaleYProperty().bind(fit);
 
-        // controls sit outside the scaled garden, so they stay a normal size
         BorderPane shell = new BorderPane(holder);
         shell.setTop(controls(garden, tl));
         Scene sc = new Scene(shell, W, H + 84, Color.web("#10141A"));
@@ -325,7 +304,7 @@ public class GardenApp extends Application {
         });
 
         st.setTitle("gardensim"); st.setScene(sc); st.show();
-    
+
     }
     public static void main(String[] a){ launch(a); }
 }

@@ -11,7 +11,7 @@ public class Fruit extends GardenSimBase {
     protected float ripenAfter;
     protected boolean ripe;
     protected boolean eaten;
-    protected float hangFor = 40;     // days a ripe fruit stays on before it falls
+    protected float hangFor = 40;
     private float ripeDay = -1, eatenDay = -1;
     private boolean fallen;
     private Path flesh;
@@ -26,8 +26,6 @@ public class Fruit extends GardenSimBase {
 
     @Override
     public void update(float currentDay) {
-        // ripe fruit falls after a while and eaten fruit soon after, which is
-        // what leaves room on the tree for the next crop
         if (eaten) {
             if (eatenDay < 0) eatenDay = currentDay;
             if (currentDay - eatenDay > 3) fallen = true;

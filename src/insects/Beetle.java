@@ -30,7 +30,7 @@ public class Beetle extends Insect {
         if (!alive) return;
 
         for (Fruit f : plant.getFruits()) {
-            if (f.isEaten() || !f.isRipe() || !f.isVisible() || f.getChildren().isEmpty()) continue;   // drawn fruit only
+            if (f.isEaten() || !f.isRipe() || !f.isVisible() || f.getChildren().isEmpty()) continue;
             if (!f.getName().equals(favouriteFruit)) continue;
 
             GardenLog.event(GardenLog.PEST, getName(), "ate a ripe " + f.getName() + " from " + plant.getName());

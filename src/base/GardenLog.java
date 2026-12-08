@@ -7,11 +7,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 public final class GardenLog {
-
-    // One line per occurrence, fixed columns so the file can be read, grepped
-    // or sorted. Written straight through an open append stream: nothing is
-    // held in memory, and a line is on its way out as it happens.
-
     public static final String WEATHER = "WEATHER";
     public static final String WATER   = "WATER";
     public static final String GROWTH  = "GROWTH";
@@ -20,6 +15,8 @@ public final class GardenLog {
     public static final String DEATH   = "DEATH";
     public static final String GARDEN  = "GARDEN";
     public static final String TENDING = "TENDING";
+    public static final String API     = "API";
+    public static final String STATE   = "STATE";
 
     private static Path file = Path.of("garden-log.txt");
     private static BufferedWriter out;
@@ -30,7 +27,6 @@ public final class GardenLog {
     private static int tallyEvery = 50;
 
     static {
-        // a long run may be killed rather than closed.
         Runtime.getRuntime().addShutdownHook(new Thread(GardenLog::close));
     }
 
@@ -56,18 +52,14 @@ public final class GardenLog {
             written++;
             if (written % 200 == 0) out.flush();
         } catch (IOException e) {
-            // never take the garden down over a log write
             System.err.println("garden log write failed: " + e.getMessage());
         }
     }
 
-    /// For routine churn. Counted, and written once every tallyEvery times,
-    /// so grass turning over for the hundredth time does not bury the rest.
     public static void tally(String category, String actor, String what) {
         tally(category, actor, what, tallyEvery);
     }
 
-    /// As above, with its own interval for things that happen very often.
     public static void tally(String category, String actor, String what, int every) {
         String key = category + "|" + actor + "|" + what;
         int n = tallies.merge(key, 1, Integer::sum);

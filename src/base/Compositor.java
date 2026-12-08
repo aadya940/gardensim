@@ -7,15 +7,9 @@ import javafx.scene.shape.Path;
 import java.util.ArrayList;
 
 public class Compositor {
-
     protected Path path = new Path();
 
     public Compositor(ArrayList<ArrayList<Float>> points) {
-        // Compositor takes in a set of points and
-        // derives control points to build a spline.
-        // This renders objects without complex composition of
-        // unfit predefined java-fx shapes.
-
         int n = points.toArray().length;
         if (n < 3) return;
 
@@ -61,7 +55,6 @@ public class Compositor {
                     y3 = next.get(1);
                 }
             }
-
 
         var c1x = x1 + (x2 - x0) / 6;
         var c1y = y1 + (y2 - y0) / 6;

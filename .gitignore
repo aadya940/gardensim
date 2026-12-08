@@ -37,3 +37,7 @@ log.txt
 
 ### editor ###
 *.swp
+
+### notes ###
+*.md
+!README.md

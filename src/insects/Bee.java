@@ -31,7 +31,7 @@ public class Bee extends Insect {
         if (!alive) return;
 
         for (Fruit f : plant.getFruits()) {
-            if (f.isEaten() || !f.isRipe() || !f.isVisible() || f.getChildren().isEmpty()) continue;   // drawn fruit only
+            if (f.isEaten() || !f.isRipe() || !f.isVisible() || f.getChildren().isEmpty()) continue;
             if (f.getChildren().contains(this)) return;
             f.getChildren().add(this);
             setLayoutX(0);
@@ -44,10 +44,8 @@ public class Bee extends Insect {
     private boolean hopping;
     private static final double GRAVITY = 0.115;
 
-    // the trail sits in the bee's parent, not inside the bee: it has to stay
-    // where the bee has been, not travel with it.
     private final Circle[] trail = new Circle[9];
-    private Group trailHome;   // where the trail was put, which is not always the current parent
+    private Group trailHome;
 
     private void layTrail() {
         if (!(getParent() instanceof Group world)) return;
@@ -77,8 +75,6 @@ public class Bee extends Insect {
     @Override
     public void die() {
         super.die();
-        // remove from where the trail actually lives: a bee that dies perched
-        // on a fruit has a different parent than the one holding its trail.
         if (trailHome != null) {
             trailHome.getChildren().removeAll(trail);
             trailHome = null;
@@ -87,8 +83,6 @@ public class Bee extends Insect {
 
     @Override
     protected void step(double dx, double dy, double dist, double spd, double ty) {
-        // a bee lobs itself: each hop is an arc aimed at the target, then
-        // it relaunches. flight time and loft vary per hop.
         if (!hopping) {
             double flight = Math.clamp(dist / (spd * 0.9), 6, 34) * rand(0.8f, 1.25f);
             vx = dx / flight;

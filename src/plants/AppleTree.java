@@ -72,7 +72,6 @@ public class AppleTree extends Plant {
         refreshRings();
     }
 
-
     private void refreshRings() {
         int want = (int) (currAge / 365);
         if (want == ringsDrawn) return;
@@ -92,7 +91,6 @@ public class AppleTree extends Plant {
             rings.getChildren().add(r);
         }
     }
-
 
     @Override
     public void convertToTree() {

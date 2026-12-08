@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Garden extends GardenSimBase {
-
     private final GardenClock clock = new GardenClock();
     private final Randomizer rnd;
     private final WateringSystem watering = new WateringSystem();
@@ -24,20 +23,23 @@ public class Garden extends GardenSimBase {
 
     private Weather weather = climate.get(0);
     private float weatherChange = 0.07f;
-    private float sprinklerFails = 0.004f;   // chance a sprinkler is left off
-    private float sprinklerFixed = 0.3f;     // chance someone notices
-    private float groundSpan = 170;          // pixels between horizon and front edge
-    private float wateringRate = 1f;         // chance the sprinklers run on a dry day
-    private float rainChance = 0.34f;        // chance a weather reroll picks rain
-    private boolean rerollWeather = false;   // set when the rain knob moves, so it acts the next day
-    private float soil = 1f;                 // 0 dry to 1 soaked, rises when wet, dries over days
+    private float sprinklerFails = 0.004f;
+    private float sprinklerFixed = 0.3f;
+    private float groundSpan = 170;
+    private float wateringRate = 1f;
+    private float rainChance = 0.34f;
+    private boolean rerollWeather = false;
+    private float soil = 1f;
     private float lastSoilDay = -1;
-    private float sproutChance = 0.15f;      // per day, for each empty spot in moist soil
-    private float pestChance = 0.008f;       // per day, an outbreak of a random pest
-    private float tempShift = 0;             // F added to the weather's own temperature
+    private float sproutChance = 0.15f;
+    private boolean reseeding = true;
+    private float pestChance = 0.008f;
+    private float tempShift = 0;
+    private float rainToday = 0;
+    private Float tempToday = null;
     private static final List<String> PESTS = List.of("Termite", "Locust");
-    private float simulatedTo = 0;           // the day update() has been run up to
-    private float germination = 10f;         // days a spot stays bare before a seed comes up
+    private float simulatedTo = 0;
+    private float germination = 10f;
     private final java.util.Map<String, Integer> faults = new java.util.HashMap<>();
 
     public Garden(long seed) {
@@ -50,11 +52,10 @@ public class Garden extends GardenSimBase {
     }
 
     public void plant(Plant p, double x, double z) {
-        // z 0 = far, 1 = near. sets how far back it stands and how big it reads.
         plant(p, x);
         p.setLayoutY(-(1 - z) * groundSpan);
         p.setDepth((float) z);
-        p.refresh();   // size it now, not on its first update
+        p.refresh();
     }
 
     public void startLog() {
@@ -64,7 +65,6 @@ public class Garden extends GardenSimBase {
     }
 
     public void plant(Plant p, double x) {
-        // plants of one kind are not identical: some stand up to pests better
         p.setHardiness(rnd.range(0.6f, 1.6f));
         p.render();
         p.setLayoutX(x);
@@ -87,9 +87,6 @@ public class Garden extends GardenSimBase {
 
     public void tick() {
         clock.tick();
-        // a fast clock can jump many days in one tick. step through each day
-        // rather than skipping them, or the sprinklers only run once per jump
-        // and everything dies of thirst at high speed.
         float now = clock.getDay();
         while (simulatedTo < now) {
             simulatedTo = Math.min(now, simulatedTo + 1f);
@@ -106,7 +103,6 @@ public class Garden extends GardenSimBase {
     public void update(float currentDay) {
         GardenLog.clock(currentDay, clock.getPhase());
 
-        // order matters: water before the plants check their tolerance.
         Weather was = weather;
         weather = nextWeather();
         if (was != weather) {
@@ -123,15 +119,20 @@ public class Garden extends GardenSimBase {
             }
         }
 
-        // wateringRate is how reliably the sprinklers actually come on. at 0
-        // they never run, and with no rain either the garden dies of thirst.
-        boolean wet = weather.getRainfall() > 0;
-        if (weather.needsWatering() && rnd.chance(wateringRate)) {
+        float rainNow = rainToday;
+        Float tempNow = tempToday;
+        rainToday = 0;
+        tempToday = null;
+        if (rainNow > 0) {
+            for (Plant p : plants) if (p.isAlive()) p.addWater(rainNow);
+            GardenLog.event(GardenLog.WEATHER, "Rain", String.format("%.0f units of water to every plant", rainNow));
+        }
+
+        boolean wet = weather.getRainfall() > 0 || rainNow > 0;
+        if (weather.needsWatering() && rainNow <= 0 && rnd.chance(wateringRate)) {
             watering.run(plants, currentDay);
             if (watering.getSprinklers().stream().anyMatch(Sprinkler::isOn)) wet = true;
         }
-        // soil moisture follows the watering, drying out over about four days.
-        // in simulated days, so it behaves the same at any speed.
         float dt = lastSoilDay < 0 ? 1 : Math.max(0, currentDay - lastSoilDay);
         lastSoilDay = currentDay;
         soil += ((wet ? 1f : 0f) - soil) * (1f - (float) Math.exp(-dt / 4f));
@@ -144,14 +145,14 @@ public class Garden extends GardenSimBase {
             pestControl.spray(plants, currentDay);
         }
 
-        float fahrenheit = weather.getTemperature() * 9 / 5 + 32 + tempShift;
+        float fahrenheit = tempNow != null ? tempNow : weather.getTemperature() * 9 / 5 + 32 + tempShift;
+        if (tempNow != null) GardenLog.event(GardenLog.WEATHER, "Temperature", String.format("%.0fF for the day", fahrenheit));
         for (Plant p : plants) {
             try {
                 p.setTemperature(fahrenheit);
                 weather.apply(p, currentDay);
                 p.update(currentDay);
             } catch (Throwable ex) {
-                // one sick plant must not stop the rest of the garden updating
                 fault(p.getName(), ex);
             }
         }
@@ -174,22 +175,15 @@ public class Garden extends GardenSimBase {
     }
 
     private Weather nextWeather() {
-        // rainChance decides how often rain is picked, so it can be turned off
-        // entirely. the dry options share what is left. a moved knob rerolls
-        // straight away rather than waiting for the weather to change by itself.
         boolean reroll = rerollWeather || rnd.chance(weatherChange);
         rerollWeather = false;
         if (!reroll) return weather;
-        // return the shared instances, so an unchanged pick compares equal and
-        // is not logged as a change
         Weather sunny = climate.get(0), rainy = climate.get(1), cloudy = climate.get(2);
         if (rnd.chance(rainChance)) return rainy;
         return rnd.chance(0.5f) ? sunny : cloudy;
     }
 
     private void fault(String actor, Throwable ex) {
-        // a permanently broken object would otherwise write a line a day.
-        // report the first, then thin out.
         String key = actor + "/" + ex.getClass().getSimpleName();
         int n = faults.merge(key, 1, Integer::sum);
         if (n == 1 || n % 100 == 0) {
@@ -203,13 +197,8 @@ public class Garden extends GardenSimBase {
         return rnd.pickTargetFor(i, plants);
     }
 
-    /// Dead spots come back as a seedling of the same kind, but only in soil
-    /// that has stayed moist, and each spot by its own chance per day. Without
-    /// the chance, a whole species replanted on the same frame after a die-off,
-    /// grew up in step and died in step. Without the moisture rule, seedlings
-    /// kept sprouting into ground too dry to keep them.
     private void reseed(float day, float dt) {
-        if (!groundIsMoist()) return;
+        if (!reseeding || !groundIsMoist()) return;
         float chance = 1f - (float) Math.pow(1 - sproutChance, dt);
         for (int i = 0; i < plants.size(); i++) {
             Plant p = plants.get(i);
@@ -223,6 +212,8 @@ public class Garden extends GardenSimBase {
 
     public void setGermination(float days) { this.germination = Math.max(0, days); }
 
+    public void setReseeding(boolean on) { this.reseeding = on; }
+
     public void replace(Plant dead, Plant sprout) {
         int i = plants.indexOf(dead);
         if (i < 0) return;
@@ -231,7 +222,7 @@ public class Garden extends GardenSimBase {
         sprout.setLayoutX(dead.getLayoutX());
         sprout.setLayoutY(dead.getLayoutY());
         sprout.setDepth(dead.getDepth());
-        sprout.refresh();   // a new sprout must not be drawn full size for a frame
+        sprout.refresh();
         plants.set(i, sprout);
         getChildren().remove(dead);
         getChildren().add(sprout);
@@ -271,12 +262,6 @@ public class Garden extends GardenSimBase {
         this.rerollWeather = true;
     }
 
-    /// Seeds only take in ground that has had water in the last few days.
-    /// With no sprinklers and no rain, dead plants are not replaced, so the
-    /// garden really does die rather than cycling through seedlings forever.
-    /// An outbreak: every plant vulnerable to this pest is infested for the
-    /// given number of days. The Pests slider, the Release button and the
-    /// grading API's parasite() all come through here.
     public int releasePest(String pest, float days) {
         int hit = 0;
         for (Plant p : plants) if (p.infest(pest, simulatedTo, days)) hit++;
@@ -297,6 +282,10 @@ public class Garden extends GardenSimBase {
     public float getPestChance() { return pestChance; }
 
     public void setTemperatureShift(float fahrenheit) { this.tempShift = fahrenheit; }
+
+    public void setRainToday(float amount) { this.rainToday = Math.max(0, amount); }
+
+    public void setTemperatureToday(float fahrenheit) { this.tempToday = fahrenheit; }
 
     public float getTemperatureShift() { return tempShift; }
 

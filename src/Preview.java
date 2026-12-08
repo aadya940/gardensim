@@ -6,8 +6,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
-/// Views one object on its own, scaled up, for checking its shape.
-/// Change the subject line to look at something else.
 public class Preview extends Application {
     @Override
     public void start(Stage stage) {

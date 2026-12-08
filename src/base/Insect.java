@@ -33,7 +33,7 @@ public abstract class Insect extends GardenSimBase {
 
     protected Plant target;
     protected Randomizer rnd;
-    protected float depth = 1f;        // matches the depthScale of what it visits
+    protected float depth = 1f;
     protected float baseScale = 1f;
     protected float speed = 1.5f;
     protected double vx = 1, vy = 0;
@@ -50,9 +50,8 @@ public abstract class Insect extends GardenSimBase {
     public float getDepth() { return depth; }
 
     public boolean move(Plant tgt, float currentDay) {
-        // returns true once it has arrived and fed, so the caller re-targets.
         if (!alive) return false;
-        if (getParent() instanceof Fruit) return false;   // perched, fruit owns it
+        if (getParent() instanceof Fruit) return false;
         if (tgt == null) {
             wander(currentDay);
             return false;
@@ -65,9 +64,6 @@ public abstract class Insect extends GardenSimBase {
         double tx = tgt.getLayoutX();
         double ty = fly ? lane - 110 * tgt.getGrowthScale() : lane - 5;
         double dx = tx - getLayoutX(), dy = ty - getLayoutY();
-        // move by elapsed days, not per call: at a fast clock a caterpillar
-        // only gets a handful of calls in its 20 day life and would never
-        // arrive anywhere.
         float dt = lastMoved < 0 ? 1 : Math.clamp(currentDay - lastMoved, 0.2f, 6f);
         lastMoved = currentDay;
 
@@ -88,7 +84,6 @@ public abstract class Insect extends GardenSimBase {
     }
 
     protected void step(double dx, double dy, double dist, double spd, double ty) {
-        // crawl: steer toward the target with some inertia, so it curves.
         double ux = dx / dist, uy = dy / dist;
         vx += (ux - vx) * 0.16;
         vy += (uy - vy) * 0.16;
@@ -98,9 +93,6 @@ public abstract class Insect extends GardenSimBase {
         setLayoutY(getLayoutY() + vy * spd);
     }
 
-    /// Nothing alive to feed on: drift around where it was, searching,
-    /// rather than freezing in place. Uses the species' own step(), so a bee
-    /// still hops and a caterpillar still crawls.
     protected void wander(float currentDay) {
         float dt = lastMoved < 0 ? 1 : Math.clamp(currentDay - lastMoved, 0.2f, 6f);
         lastMoved = currentDay;
@@ -112,7 +104,7 @@ public abstract class Insect extends GardenSimBase {
         }
         double dx = wanderX - getLayoutX(), dy = wanderY - getLayoutY();
         double dist = Math.hypot(dx, dy);
-        double spd = speed * (0.45 + 0.55 * depth) * dt * 0.6;   // slower when searching
+        double spd = speed * (0.45 + 0.55 * depth) * dt * 0.6;
         if (dist <= spd * 2) {
             pickWanderPoint();
             return;

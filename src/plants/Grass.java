@@ -24,7 +24,6 @@ public class Grass extends Plant {
         leafFruitGrowthGradient = 0;
         reduceLeavesOnPrune = 0.2f;
 
-        // a tuft is blades, not one shape. they multiply first, then lengthen.
         leafShape = Shapes.GRASS_BLADE;
         leafTones = new String[]{"#7CB342", "#8BC34A", "#689F38", "#9CCC65"};
         leafSize = 0.6f;
@@ -36,8 +35,6 @@ public class Grass extends Plant {
 
     @Override
     protected void placeLeaf(Leaf l, int i, int want) {
-        // fan out from the centre, alternating sides, each blade leaning away.
-        // depends only on the blade's index, so new blades never move old ones.
         double step = canopyRadius * 2 / maxVisibleLeaves;
         double x = ((i + 1) / 2) * step * (i % 2 == 0 ? 1 : -1);
         l.setLayoutX(x);

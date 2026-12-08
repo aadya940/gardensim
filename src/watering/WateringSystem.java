@@ -28,8 +28,6 @@ public class WateringSystem {
             active.get(i % active.size()).water(plants.get(i), currentDay);
         }
 
-        // a line a day is noise. log when the coverage changes, and a
-        // heartbeat every 30 days so a quiet stretch is still accounted for.
         if (active.size() != lastActive || currentDay - lastLogged >= 30) {
             base.GardenLog.event(base.GardenLog.WATER, "WateringSystem",
                     plants.size() + " plants watered by " + active.size()

@@ -4,18 +4,13 @@ import javafx.scene.Group;
 
 import java.util.UUID;
 
-import java.util.logging.Logger; // logs all Operations.
+import java.util.logging.Logger;
 
 public abstract class GardenSimBase extends Group {
-
-    // Any object in the garden.
-    // Keeps general traits like where it is placed.
-    // Could build a UI with it.
-
-    protected String name;          // Name. protected so base.plants can set it.
-    UUID id = UUID.randomUUID();    // Unique ID.
-    float health;                   // Plants, trees, insects etc can age and die.
-    boolean interactable = true;    // If onClick handler should work or not.
+    protected String name;
+    UUID id = UUID.randomUUID();
+    float health;
+    boolean interactable = true;
     boolean selected;
 
     protected final Logger logger = Logger.getLogger(getClass().getName());
@@ -35,4 +30,3 @@ public abstract class GardenSimBase extends Group {
     }
 
 }
-// All objects of the garden extend this class.

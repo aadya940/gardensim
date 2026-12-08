@@ -1,0 +1,10 @@
+{
+  "plants": [
+    { "name": "Rose",           "amount": 6 },
+    { "name": "Grass",          "amount": 8 },
+    { "name": "Cactus",         "amount": 3 },
+    { "name": "Bamboo",         "amount": 4 },
+    { "name": "Cherry Blossom", "amount": 3 },
+    { "name": "Apple Tree",     "amount": 4 }
+  ]
+}

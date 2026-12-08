@@ -4,7 +4,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 
 public class Leaf extends GardenSimBase {
-
     protected String color;
     protected float size;
     protected float grownDay;

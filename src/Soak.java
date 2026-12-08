@@ -2,16 +2,7 @@ import base.*; import plants.*; import insects.*; import watering.Sprinkler;
 import garden.Garden;
 import java.nio.file.*; import java.util.*;
 
-/// Headless soak test: the same garden as GardenApp with no window, so a
-/// long run can be checked without tying up a screen.
-///
-///     java -Dticks=60000 -cp out Soak
-///
-/// Reports how far it got, which species are still alive, scene node count,
-/// heap after a forced collection, and how many log lines it wrote.
 public class Soak {
-  // plain main, no JavaFX toolkit: the model runs without one, so this
-  // starts with nothing but the jars on the classpath.
   public static void main(String[] a) throws Exception {
     int ticks = Integer.getInteger("ticks", 0);
     int days  = Integer.getInteger("days", 0);
@@ -34,7 +25,7 @@ public class Soak {
     for (int i=0;i<26;i++){
       Insect b = i%3==0? new Bee(0) : i%3==1? new Beetle(0) : new Caterpillar(0);
       b.render();
-      b.setLayoutX(40 + (i*137 % 1000)/1000.0*2100);   // spread out, as the app does
+      b.setLayoutX(40 + (i*137 % 1000)/1000.0*2100);
       b.setLayoutY(b.canFly() ? -150 : -7);
       g.release(b);
     }
@@ -44,7 +35,6 @@ public class Soak {
     long t0=System.currentTimeMillis();
     Runtime rt=Runtime.getRuntime();
     long memStart=(rt.totalMemory()-rt.freeMemory())/1_000_000;
-    // track whether any species is ever wiped out, not just at the end
     Map<String,Integer> low = new TreeMap<>();
     Set<String> kinds = new TreeSet<>();
     for (Plant p : g.getPlants()) kinds.add(p.getName());

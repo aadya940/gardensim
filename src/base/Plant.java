@@ -8,13 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class Plant extends GardenSimBase {
-
     protected final List<Fruit> fruits = new ArrayList<>();
     protected final List<Leaf> leaves = new ArrayList<>();
     private final javafx.scene.Group foliage = new javafx.scene.Group();
     private int leavesDrawn = -1;
 
-    // where leaves and fruit hang. zero radius = species draws no foliage.
     protected float canopyY = 0;
     protected float canopyRadius = 0;
     protected String[] leafTones = {"#6B8E3D", "#7CB342", "#5A7A30"};
@@ -23,51 +21,45 @@ public abstract class Plant extends GardenSimBase {
     protected int maxVisibleLeaves = 170;
     protected int maxVisibleFruit = 14;
     protected int leavesPerNode = 4;
-    protected float depthScale = 1f;   // how far back it stands, 1 = front row
+    protected float depthScale = 1f;
 
     protected boolean hasFruit;
     protected String color;
-    protected int maxAge; // for lifecycle management.
-    protected float growthRate; // some plants grow little, some a lot.
-    protected float currAge = 0; // usually starts from zero (seed)
+    protected int maxAge;
+    protected float growthRate;
+    protected float currAge = 0;
     protected boolean becomesTree;
-    protected int plantToTreeTransition; // Age at which the plant becomes an adult.
-    protected float reduceLeavesOnPrune = 0.4f; // remove 40% leaves on Harvest and flowers.
+    protected int plantToTreeTransition;
+    protected float reduceLeavesOnPrune = 0.4f;
     protected float plantedDay;
     protected float lastWateredDay;
-    protected float waterTolerance; // Days without water
+    protected float waterTolerance;
     protected boolean alive=true;
     protected float diedOn = -1;
-    // scale about (0,0), the point where the plant meets the ground. setScaleX
-    // scales about the centre instead, which lifted young plants off the ground.
-    private final javafx.scene.transform.Scale growth = new javafx.scene.transform.Scale(0.1, 0.1, 0, 0);   // seedling size until the first refresh
+    private final javafx.scene.transform.Scale growth = new javafx.scene.transform.Scale(0.1, 0.1, 0, 0);
     protected int fruitCount;
     protected int leafCount;
-    protected float leafFruitGrowthGradient; // will be implemented in subclasses grow()
+    protected float leafFruitGrowthGradient;
 
-    // health. 0 to 100, carried from day to day. thirst, temperature and pests
-    // take it down, good days bring it back slowly. the plant dies at 0.
-    protected int waterRequirement = 10;          // water used per day
-    protected float minTemp = 40, maxTemp = 95;   // comfortable range, F
+    protected int waterRequirement = 10;
+    protected float minTemp = 40, maxTemp = 95;
     protected final List<String> parasites = new ArrayList<>();
-    protected float healRate = 2f;                // health regained per good day
-    protected float hardiness = 1f;               // how well this one plant stands up to pests, set when planted
-    private float water = -1;                     // stored water, filled on first update
-    private float temperature = 70;               // today's, set by the Garden
+    protected float healRate = 2f;
+    protected float hardiness = 1f;
+    private float water = -1;
+    private float temperature = 70;
     private float lastUpdate = -1;
-    // pest -> {day it clears, how bad it is, day it started}
     private final java.util.Map<String, float[]> infested = new java.util.HashMap<>();
     private final javafx.scene.effect.ColorAdjust wilt = new javafx.scene.effect.ColorAdjust();
     private final javafx.scene.effect.ColorAdjust haze = new javafx.scene.effect.ColorAdjust();
-    protected float depth = 1f;                   // 0 far back, 1 front row
+    protected float depth = 1f;
 
     public Plant(float plantedDay) {
-        // constructor.
         this.plantedDay = plantedDay;
         this.lastWateredDay = plantedDay;
         this.health = 100;
         getTransforms().add(growth);
-        haze.setInput(wilt);      // depth haze on top of how sick it looks
+        haze.setInput(wilt);
         setEffect(haze);
     }
 
@@ -77,8 +69,6 @@ public abstract class Plant extends GardenSimBase {
 
     @Override
     public void update(float currentDay) {
-        // This is a general update mechanism.
-        // This happens every day.
         if (!alive) return;
 
         currAge = currentDay - plantedDay;
@@ -104,8 +94,6 @@ public abstract class Plant extends GardenSimBase {
         refresh();
     }
 
-    /// One day of thirst, temperature, pests and age. Returns what hurt it
-    /// most, for the log if it dies, or null if it was old age.
     private String weather(float day) {
         float dt = lastUpdate < 0 ? 0 : Math.max(0, day - lastUpdate);
         lastUpdate = day;
@@ -124,10 +112,8 @@ public abstract class Plant extends GardenSimBase {
         heat = off * 0.6f * dt;
 
         infested.values().removeIf(v -> v[0] <= day);
-        for (float[] v : infested.values()) pests += 9 * v[1] * dt / hardiness;   // 9 a day per level
+        for (float[] v : infested.values()) pests += 9 * v[1] * dt / hardiness;
 
-        // the last 15% of a life runs health down to nothing, so an old plant
-        // withers and browns before it goes rather than vanishing at full health
         float late = 0.85f * maxAge;
         if (currAge > late) aging = 100f / (maxAge - late) * dt;
 
@@ -135,14 +121,12 @@ public abstract class Plant extends GardenSimBase {
         if (harm > 0) health -= harm;
         else health = Math.min(100, health + healRate * dt);
 
-        if (aging >= thirst && aging >= heat && aging >= pests) return null;   // old age, routine
+        if (aging >= thirst && aging >= heat && aging >= pests) return null;
         if (thirst >= heat && thirst >= pests) return "ran out of water";
         if (heat >= pests) return String.format("too %s at %.0fF", temperature > maxTemp ? "hot" : "cold", temperature);
         return "infested by " + String.join(", ", infested.keySet());
     }
 
-    /// Stores this many days of water. waterTolerance keeps its old meaning:
-    /// how long it lasts without any.
     public float capacity() {
         return waterRequirement * waterTolerance;
     }
@@ -156,9 +140,6 @@ public abstract class Plant extends GardenSimBase {
         this.temperature = fahrenheit;
     }
 
-    /// Starts an infestation if this species is vulnerable to the pest. It
-    /// clears by itself after the given number of days. Another outbreak of a
-    /// pest that is already there makes it worse rather than longer, up to 5x.
     public boolean infest(String pest, float day, float days) {
         if (!alive || !parasites.contains(pest)) return false;
         float[] v = infested.get(pest);
@@ -167,15 +148,12 @@ public abstract class Plant extends GardenSimBase {
         return true;
     }
 
-    /// The day the oldest current infestation started, for pest control to
-    /// judge whether it would have noticed yet.
     public float infestedSince() {
         float first = Float.MAX_VALUE;
         for (float[] v : infested.values()) first = Math.min(first, v[2]);
         return first;
     }
 
-    /// Pest control: ends infestations. Does not restore health.
     public void treat() {
         infested.clear();
     }
@@ -193,7 +171,6 @@ public abstract class Plant extends GardenSimBase {
     public float getWater() { return Math.max(0, water); }
 
     public void setDepth(float z) {
-        // depth decides how far back it stands, how big it is, and how hazy
         depth = z;
         depthScale = 0.38f + 0.72f * z;
         haze.setBrightness((1 - z) * 0.26);
@@ -252,9 +229,6 @@ public abstract class Plant extends GardenSimBase {
     }
 
     protected void placeLeaf(Leaf l, int i, int want) {
-        // the spot depends only on the leaf's own index, never on how many
-        // there are, so adding a leaf never moves the ones already there.
-        // early leaves sit near the middle and the canopy fills outward.
         double a = i * 2.39996;
         double rad = canopyRadius * Math.sqrt((i + 3) / (maxVisibleLeaves + 3.0));
         l.setLayoutX(Math.cos(a) * rad);
@@ -282,7 +256,6 @@ public abstract class Plant extends GardenSimBase {
         f.setLayoutY(canopyY + Math.sin(a) * rad * 0.85);
     }
 
-
     private void dropFallenFruit() {
         for (int i = fruits.size() - 1; i >= 0; i--) {
             Fruit f = fruits.get(i);
@@ -294,8 +267,6 @@ public abstract class Plant extends GardenSimBase {
         fruitCount = fruits.size();
     }
 
-    /// An insect sitting on a fruit is a child of it. When the fruit falls,
-    /// hand the insect back to the garden at the same spot, or it goes with it.
     private void releasePerched(Fruit f) {
         if (!(getParent() instanceof javafx.scene.Group world)) return;
         for (javafx.scene.Node n : new ArrayList<>(f.getChildren())) {
@@ -343,22 +314,17 @@ public abstract class Plant extends GardenSimBase {
     }
 
     public void water(float currentDay) {
-        // Actual Growth Happens here.
         lastWateredDay = currentDay;
         water = capacity();
     }
 
     public abstract void grow();
-        // Plant specific Growth.
-        // If exceeds max age, die.
 
     public abstract void convertToTree();
 
-    /// A new plant of the same kind, for replacing this one when it dies.
     public abstract Plant seed(float day);
 
     public void harvest() {
-        // the plants where hasFruit is true.
         GardenLog.event(GardenLog.TENDING, getName(), "harvested, " + fruits.size() + " fruit on the plant");
         int keep = (int) (fruits.size() * reduceLeavesOnPrune);
         while (fruits.size() > keep) {
@@ -369,11 +335,6 @@ public abstract class Plant extends GardenSimBase {
     }
 
     public void prune() {
-        // Common plan maintainence
-        // Cut short leaf etc.
-        // Cut short trunk if tree etc.
-        // Cut flowers etc.
-        // Need to implement in such a way that it reflects in the UI.
         GardenLog.event(GardenLog.TENDING, getName(), "pruned, leaves " + leafCount + " -> " + (int)(leafCount * reduceLeavesOnPrune));
         leafCount = (int)(leafCount * reduceLeavesOnPrune);
     }
@@ -382,10 +343,7 @@ public abstract class Plant extends GardenSimBase {
         die(null);
     }
 
-    /// cause null means old age, which is routine and only tallied.
     public void die(String cause) {
-        // Make invisible, use opacity.
-        // Same for all classes.
         alive = false;
         diedOn = plantedDay + currAge;
         setOpacity(0);
