@@ -279,7 +279,7 @@ public class Garden extends GardenSimBase {
     /// grading API's parasite() all come through here.
     public int releasePest(String pest, float days) {
         int hit = 0;
-        for (Plant p : plants) if (p.infest(pest, clock.getDay(), days)) hit++;
+        for (Plant p : plants) if (p.infest(pest, simulatedTo, days)) hit++;
         GardenLog.event(GardenLog.PEST, pest, "outbreak, " + hit + " plants infested for " + (int) days + " days");
         return hit;
     }

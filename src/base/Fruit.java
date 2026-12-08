@@ -11,6 +11,9 @@ public class Fruit extends GardenSimBase {
     protected float ripenAfter;
     protected boolean ripe;
     protected boolean eaten;
+    protected float hangFor = 40;     // days a ripe fruit stays on before it falls
+    private float ripeDay = -1, eatenDay = -1;
+    private boolean fallen;
     private Path flesh;
 
     public Fruit(String name, String color, float size, float ripenAfter, float grownDay) {
@@ -23,12 +26,22 @@ public class Fruit extends GardenSimBase {
 
     @Override
     public void update(float currentDay) {
-        if (eaten) return;
+        // ripe fruit falls after a while and eaten fruit soon after, which is
+        // what leaves room on the tree for the next crop
+        if (eaten) {
+            if (eatenDay < 0) eatenDay = currentDay;
+            if (currentDay - eatenDay > 3) fallen = true;
+            return;
+        }
         if (!ripe && currentDay - grownDay >= ripenAfter) {
             ripe = true;
-            GardenLog.event(GardenLog.FRUIT, getName(), "ripened after " + (int) ripenAfter + " days");
+            ripeDay = currentDay;
+            GardenLog.tally(GardenLog.FRUIT, getName(), "ripened after " + (int) ripenAfter + " days", 1000);
         }
+        if (ripe && currentDay - ripeDay > hangFor) fallen = true;
     }
+
+    public boolean hasFallen() { return fallen; }
 
     @Override
     public void render() {

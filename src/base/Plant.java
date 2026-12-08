@@ -99,6 +99,7 @@ public abstract class Plant extends GardenSimBase {
         for (Fruit f : fruits) {
             f.update(currentDay);
         }
+        dropFallenFruit();
 
         refresh();
     }
@@ -281,6 +282,31 @@ public abstract class Plant extends GardenSimBase {
         f.setLayoutY(canopyY + Math.sin(a) * rad * 0.85);
     }
 
+
+    private void dropFallenFruit() {
+        for (int i = fruits.size() - 1; i >= 0; i--) {
+            Fruit f = fruits.get(i);
+            if (!f.hasFallen()) continue;
+            releasePerched(f);
+            fruits.remove(i);
+            getChildren().remove(f);
+        }
+        fruitCount = fruits.size();
+    }
+
+    /// An insect sitting on a fruit is a child of it. When the fruit falls,
+    /// hand the insect back to the garden at the same spot, or it goes with it.
+    private void releasePerched(Fruit f) {
+        if (!(getParent() instanceof javafx.scene.Group world)) return;
+        for (javafx.scene.Node n : new ArrayList<>(f.getChildren())) {
+            if (!(n instanceof Insect)) continue;
+            javafx.geometry.Point2D at = world.sceneToLocal(n.localToScene(0, 0));
+            f.getChildren().remove(n);
+            n.setLayoutX(at.getX());
+            n.setLayoutY(at.getY());
+            world.getChildren().add(n);
+        }
+    }
 
     protected void addFruit(Fruit f) {
         fruits.add(f);

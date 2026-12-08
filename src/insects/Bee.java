@@ -31,7 +31,7 @@ public class Bee extends Insect {
         if (!alive) return;
 
         for (Fruit f : plant.getFruits()) {
-            if (f.isEaten() || !f.isRipe()) continue;
+            if (f.isEaten() || !f.isRipe() || !f.isVisible() || f.getChildren().isEmpty()) continue;   // drawn fruit only
             if (f.getChildren().contains(this)) return;
             f.getChildren().add(this);
             setLayoutX(0);

@@ -64,11 +64,16 @@ public final class GardenLog {
     /// For routine churn. Counted, and written once every tallyEvery times,
     /// so grass turning over for the hundredth time does not bury the rest.
     public static void tally(String category, String actor, String what) {
+        tally(category, actor, what, tallyEvery);
+    }
+
+    /// As above, with its own interval for things that happen very often.
+    public static void tally(String category, String actor, String what, int every) {
         String key = category + "|" + actor + "|" + what;
         int n = tallies.merge(key, 1, Integer::sum);
         if (n == 1) {
             event(category, actor, what);
-        } else if (n % tallyEvery == 0) {
+        } else if (n % every == 0) {
             event(category, actor, what + "  [" + n + " so far]");
         }
     }
