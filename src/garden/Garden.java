@@ -52,6 +52,7 @@ public class Garden extends GardenSimBase {
         plant(p, x);
         p.setLayoutY(-(1 - z) * groundSpan);
         p.setDepth((float) z);
+        p.refresh();   // size it now, not on its first update
     }
 
     public void startLog() {
@@ -221,6 +222,7 @@ public class Garden extends GardenSimBase {
         sprout.setLayoutX(dead.getLayoutX());
         sprout.setLayoutY(dead.getLayoutY());
         sprout.setDepth(dead.getDepth());
+        sprout.refresh();   // a new sprout must not be drawn full size for a frame
         plants.set(i, sprout);
         getChildren().remove(dead);
         getChildren().add(sprout);

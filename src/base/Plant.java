@@ -40,7 +40,7 @@ public abstract class Plant extends GardenSimBase {
     protected float diedOn = -1;
     // scale about (0,0), the point where the plant meets the ground. setScaleX
     // scales about the centre instead, which lifted young plants off the ground.
-    private final javafx.scene.transform.Scale growth = new javafx.scene.transform.Scale(1, 1, 0, 0);
+    private final javafx.scene.transform.Scale growth = new javafx.scene.transform.Scale(0.1, 0.1, 0, 0);   // seedling size until the first refresh
     protected int fruitCount;
     protected int leafCount;
     protected float leafFruitGrowthGradient; // will be implemented in subclasses grow()
