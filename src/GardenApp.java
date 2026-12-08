@@ -1,7 +1,8 @@
 import base.*; import plants.*; import insects.*; import watering.Sprinkler;
 import garden.Garden;
 import javafx.animation.*; import javafx.application.Application;
-import javafx.scene.*; import javafx.scene.layout.Pane; import javafx.scene.paint.Color;
+import javafx.scene.*; import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane; import javafx.scene.paint.Color;
 import javafx.scene.shape.*; import javafx.scene.text.*; import javafx.stage.Stage;
 import javafx.util.Duration;
 import java.util.*;
@@ -217,13 +218,25 @@ public class GardenApp extends Application {
 
         tl.setCycleCount(Animation.INDEFINITE); tl.play();
 
-        Scene sc = new Scene(root, W, H, Color.web("#9FD3F0"));
+        // the garden is drawn at a fixed W x H, so scale the whole thing to
+        // whatever size the window is and centre it. keeps full screen usable
+        // without making every coordinate relative.
+        root.setClip(new Rectangle(W, H));   // plants near the edge must not spill into the frame
+        Group stretch = new Group(root);
+        StackPane holder = new StackPane(stretch);
+        holder.setStyle("-fx-background-color: #10141A;");   // frame around the garden
+        Scene sc = new Scene(holder, W, H, Color.web("#9FD3F0"));
+        javafx.beans.binding.DoubleBinding fit = javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> Math.min(sc.getWidth() / W, sc.getHeight() / H),
+                sc.widthProperty(), sc.heightProperty());
+        stretch.scaleXProperty().bind(fit);
+        stretch.scaleYProperty().bind(fit);
         st.setOnCloseRequest(e -> {
             GardenLog.event(GardenLog.GARDEN, "Garden", "simulation stopped");
             GardenLog.close();
         });
 
-        st.setTitle("gardensim"); st.setScene(sc); st.setResizable(false); st.show();
+        st.setTitle("gardensim"); st.setScene(sc); st.show();
     
     }
     public static void main(String[] a){ launch(a); }
